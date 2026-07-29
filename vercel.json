@@ -1,0 +1,6 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/(home|about|skills|projects|experience|education|certifications|blog|testimonials|contact)", "destination": "/index.html" }
+  ]
+}
