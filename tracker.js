@@ -4,8 +4,8 @@
   const ENABLED = CONFIG.enabled !== false;
   const API_URL = CONFIG.apiUrl || "http://localhost:3003/events";
   const FLUSH_INTERVAL_MS = CONFIG.flushInterval || 5000;
-  const BATCH_SIZE = CONFIG.batchSize || 20;
-  const MOUSE_SAMPLE_INTERVAL_MS = CONFIG.mouseSampleInterval || 100;
+  const BATCH_SIZE = CONFIG.batchSize || 50;
+  const MOUSE_SAMPLE_INTERVAL_MS = CONFIG.mouseSampleInterval || 250;
   const GPS_TIMEOUT_MS = CONFIG.gpsTimeout || 5000;
 
   if (!ENABLED) return;
