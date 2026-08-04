@@ -29,7 +29,7 @@ portfolio/
 
 ## Telemetry Payload Schema
 
-Events are queued and sent via `POST` to the endpoint: `http://localhost:8080/api/track`. 
+Events are queued and sent via `POST` to the endpoint: `http://localhost:8080/events`. 
 
 The request body uses a batched format:
 ```json
