@@ -2,15 +2,15 @@
   const CONFIG = window.TRACKER_CONFIG || {};
 
   const ENABLED = CONFIG.enabled !== false;
-  const API_URL = CONFIG.apiUrl || "http://localhost:8080/events";
+  const API_URL = CONFIG.apiUrl || "http://localhost:3003/events";
   const FLUSH_INTERVAL_MS = CONFIG.flushInterval || 5000;
   const BATCH_SIZE = CONFIG.batchSize || 10;
-  const MOUSE_SAMPLE_INTERVAL_MS = CONFIG.mouseSampleInterval || 400;
+  const MOUSE_SAMPLE_INTERVAL_MS = CONFIG.mouseSampleInterval || 100;
   const GPS_TIMEOUT_MS = CONFIG.gpsTimeout || 5000;
 
   if (!ENABLED) return;
 
-  //user id
+  // user id
   function generateUUID() {
     if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
       return crypto.randomUUID();
@@ -31,7 +31,7 @@
     return uid;
   }
 
-  //session id
+  // session id
   function getSessionId() {
     let sid = sessionStorage.getItem("tracker_session_id");
     if (!sid) {
@@ -56,6 +56,17 @@
     geo_source: "none"
   };
 
+  let currentPointer = { x_pos: 0.0, y_pos: 0.0, x_per: 0.0, y_per: 0.0 };
+
+  function updatePointerPosition(pageX, pageY) {
+    const pageWidth = Math.max(document.documentElement.scrollWidth || 0, window.innerWidth || 0);
+    const pageHeight = Math.max(document.documentElement.scrollHeight || 0, window.innerHeight || 0);
+    const x_per = pageWidth ? Number(((pageX / pageWidth) * 100).toFixed(2)) : 0.0;
+    const y_per = pageHeight ? Number(((pageY / pageHeight) * 100).toFixed(2)) : 0.0;
+    currentPointer = { x_pos: pageX, y_pos: pageY, x_per, y_per };
+    return currentPointer;
+  }
+
   async function collectClientInfo() {
     const ua = navigator.userAgent;
     const uaData = navigator.userAgentData;
@@ -63,7 +74,6 @@
     const isIPadOS13Plus =
       /Macintosh/i.test(ua) && navigator.maxTouchPoints && navigator.maxTouchPoints > 1;
 
-    //os tracker
     let os = "Unknown";
     if (/iPhone|iPod/i.test(ua) || /iPad/i.test(ua) || isIPadOS13Plus) os = "iOS";
     else if (/Android/i.test(ua)) os = "Android";
@@ -85,7 +95,6 @@
       } catch (e) {}
     }
 
-    //device tracker
     const isTabletUA =
       /iPad/i.test(ua) ||
       isIPadOS13Plus ||
@@ -97,7 +106,6 @@
     if (isTabletUA) device = "Tablet";
     else if (isMobileUA) device = "Mobile";
 
-    //browser tracker
     let browser = "Unknown";
     if (navigator.brave && typeof navigator.brave.isBrave === "function") {
       try {
@@ -117,7 +125,6 @@
     return { device, os, browser };
   }
 
-  //ip tracker (also feeds country / region / city as a fallback below)
   async function fetchIPGeoData() {
     const providers = [
       async () => {
@@ -128,21 +135,21 @@
           country: d.country_name || "unknown",
           region: d.region || "unknown",
           city: d.city || "unknown",
-          latitude: parseFloat(d.latitude) || 0.0,
-          longitude: parseFloat(d.longitude) || 0.0
+          latitude: parseFloat(d.latitude) || null,
+          longitude: parseFloat(d.longitude) || null
         };
       },
       async () => {
         const r = await fetch("https://ipinfo.io/json");
         const d = await r.json();
-        const loc = d.loc ? d.loc.split(",") : ["0", "0"];
+        const loc = d.loc ? d.loc.split(",") : [null, null];
         return {
           ip: d.ip || "unknown",
           country: d.country || "unknown",
           region: d.region || "unknown",
           city: d.city || "unknown",
-          latitude: parseFloat(loc[0]) || 0.0,
-          longitude: parseFloat(loc[1]) || 0.0
+          latitude: parseFloat(loc[0]) || null,
+          longitude: parseFloat(loc[1]) || null
         };
       },
       async () => {
@@ -153,20 +160,8 @@
           country: d.countryName || "unknown",
           region: d.regionName || "unknown",
           city: d.cityName || "unknown",
-          latitude: parseFloat(d.latitude) || 0.0,
-          longitude: parseFloat(d.longitude) || 0.0
-        };
-      },
-      async () => {
-        const r = await fetch("https://demo.ip-api.com/json/");
-        const d = await r.json();
-        return {
-          ip: d.query || "unknown",
-          country: d.country || "unknown",
-          region: d.regionName || "unknown",
-          city: d.city || "unknown",
-          latitude: parseFloat(d.lat) || 0.0,
-          longitude: parseFloat(d.lon) || 0.0
+          latitude: parseFloat(d.latitude) || null,
+          longitude: parseFloat(d.longitude) || null
         };
       }
     ];
@@ -174,7 +169,7 @@
     for (const provider of providers) {
       try {
         const result = await provider();
-        if (result && result.ip && result.ip !== "unknown") {
+        if (result && result.country && result.country !== "unknown") {
           return { ...result, geo_source: "ip" };
         }
       } catch (e) {}
@@ -191,7 +186,6 @@
     };
   }
 
-  //latitude longitude tracker (GPS)
   function requestExactGPS(timeoutMs) {
     return new Promise((resolve) => {
       if (!navigator.geolocation) {
@@ -217,8 +211,6 @@
           if (settled) return;
           settled = true;
           clearTimeout(timer);
-          const reasons = { 1: "permission denied", 2: "position unavailable", 3: "timed out" };
-          console.warn("[tracker] GPS failed:", reasons[error.code] || "unknown");
           resolve(null);
         },
         { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 0 }
@@ -226,7 +218,6 @@
     });
   }
 
-  //city / region / country tracker (from GPS coordinates, overrides IP guess)
   async function reverseGeocode(latitude, longitude) {
     try {
       const r = await fetch(
@@ -243,7 +234,6 @@
     }
   }
 
-  //location tracker (combines ip tracker + latitude longitude tracker + city/region/country tracker)
   async function resolveGeoData() {
     const cached = sessionStorage.getItem("tracker_geo_data");
     if (cached) {
@@ -276,17 +266,6 @@
     return finalGeo;
   }
 
-  //click count tracker
-  function getClickCount() {
-    return parseInt(sessionStorage.getItem("tracker_click_count") || "0", 10);
-  }
-  function incrementClickCount() {
-    const count = getClickCount() + 1;
-    sessionStorage.setItem("tracker_click_count", count.toString());
-    return count;
-  }
-
-  //user journey tracker
   function getJourneyFlow() {
     try {
       return JSON.parse(sessionStorage.getItem("tracker_user_journey") || "[]");
@@ -309,7 +288,6 @@
   const initialSection = window.location.hash ? window.location.hash.replace("#", "") : "home";
   recordSectionInJourney(initialSection);
 
-  //event schema (pulls every tracker above into one flat object)
   function baseFields() {
     return {
       user_id: userId,
@@ -323,23 +301,23 @@
       latitude: geoData.latitude,
       longitude: geoData.longitude,
       geo_source: geoData.geo_source,
-      click_count: getClickCount(),
       user_journey: getJourneyFlowString(),
       screen_width: window.innerWidth,
       screen_height: window.innerHeight,
+      x_pos: currentPointer.x_pos,
+      y_pos: currentPointer.y_pos,
+      x_per: currentPointer.x_per,
+      y_per: currentPointer.y_per,
       timestamp: new Date().toISOString()
     };
   }
 
-  //queue tracker
   function pushEvent(event) {
     const fullEvent = { ...baseFields(), ...event };
-    console.log("TRACK EVENT:", fullEvent);
     queue.push(fullEvent);
     if (queue.length >= BATCH_SIZE) flush(false);
   }
 
-  //flush tracker (sends queued events to the API)
   function flush(useBeacon = false) {
     if (queue.length === 0) return;
     const events = queue;
@@ -359,7 +337,6 @@
     }).catch(() => {});
   }
 
-  //funnel tracker
   const completedFunnelSteps = new Set(
     JSON.parse(sessionStorage.getItem("tracker_completed_funnel") || "[]")
   );
@@ -368,7 +345,7 @@
     if (completedFunnelSteps.has(stepName)) return;
     completedFunnelSteps.add(stepName);
     sessionStorage.setItem("tracker_completed_funnel", JSON.stringify([...completedFunnelSteps]));
-    pushEvent({ event_type: "funnel", clicked: stepName, x_pos: null, y_pos: null, x_per: null, y_per: null });
+    pushEvent({ event_type: "funnel" });
   }
 
   function checkFunnelSection(sectionId) {
@@ -384,7 +361,6 @@
     }
   });
 
-  //section view tracker
   let currentActiveSection = "";
   let sectionEnterTime = Date.now();
 
@@ -393,23 +369,22 @@
 
     if (currentActiveSection) {
       const timeSpent = Math.round((Date.now() - sectionEnterTime) / 1000);
-      pushEvent({ event_type: "section_duration", clicked: currentActiveSection, x_pos: timeSpent, y_pos: null, x_per: null, y_per: null });
+      pushEvent({ event_type: "section_duration", x_pos: timeSpent });
     }
 
     currentActiveSection = sectionId;
     sectionEnterTime = Date.now();
     recordSectionInJourney(sectionId);
 
-    pushEvent({ event_type: "section_view", clicked: sectionId, x_pos: null, y_pos: null, x_per: null, y_per: null });
+    pushEvent({ event_type: "section_view" });
     checkFunnelSection(sectionId);
   }
 
-  //section view tracker (viewport-center resolver, 400ms settle)
   function setupSectionObserver() {
     const sections = Array.from(document.querySelectorAll("section[id]"));
     if (sections.length === 0) return;
 
-    const SETTLE_MS = 400;
+    const SETTLE_MS = 300;
     let settleTimer = null;
 
     function getMostVisibleSection() {
@@ -440,71 +415,44 @@
     handleScrollSettle();
   }
 
-  //session start tracker
   function initializeSession() {
     const isNewSession = !sessionStorage.getItem("tracker_session_active");
     if (isNewSession) {
       sessionStorage.setItem("tracker_session_active", "true");
-      sessionStorage.setItem("tracker_click_count", "0");
       sessionStorage.setItem("tracker_user_journey", JSON.stringify([initialSection]));
-      pushEvent({ event_type: "session_start", clicked: null, x_pos: null, y_pos: null, x_per: null, y_per: null });
+      pushEvent({ event_type: "session_start" });
     }
   }
 
-  //click tracker (x_pos, y_pos, x_per, y_per for the clicked point)
   function handleClick(e) {
-    incrementClickCount();
-
-    const target = e.target.closest("button, a, input, select, textarea, [data-id]");
-    let clickedId = "body";
-    if (target) {
-      clickedId = target.id || target.getAttribute("data-target") || target.getAttribute("data-id") || target.tagName.toLowerCase();
-    } else if (e.target) {
-      clickedId = e.target.id || e.target.tagName.toLowerCase();
-    }
-
-    const pageWidth = document.documentElement.scrollWidth || window.innerWidth;
-    const pageHeight = document.documentElement.scrollHeight || window.innerHeight;
-    const x_per = pageWidth ? Number(((e.pageX / pageWidth) * 100).toFixed(2)) : 0.0;
-    const y_per = pageHeight ? Number(((e.pageY / pageHeight) * 100).toFixed(2)) : 0.0;
-
-    pushEvent({ event_type: "click", clicked: clickedId, x_pos: e.pageX, y_pos: e.pageY, x_per, y_per });
+    const pos = updatePointerPosition(e.pageX, e.pageY);
+    pushEvent({ event_type: "click", x_pos: pos.x_pos, y_pos: pos.y_pos, x_per: pos.x_per, y_per: pos.y_per });
     flush(false);
   }
 
-  //heatmap tracker (mouse) — x_pos, y_pos, x_per, y_per sampled continuously
   let lastMoveSample = 0;
 
   function handleMouseMove(e) {
+    const pos = updatePointerPosition(e.pageX, e.pageY);
     const now = Date.now();
     if (now - lastMoveSample < MOUSE_SAMPLE_INTERVAL_MS) return;
     lastMoveSample = now;
 
-    const pageWidth = document.documentElement.scrollWidth || window.innerWidth;
-    const pageHeight = document.documentElement.scrollHeight || window.innerHeight;
-    const x_per = pageWidth ? Number(((e.pageX / pageWidth) * 100).toFixed(2)) : 0.0;
-    const y_per = pageHeight ? Number(((e.pageY / pageHeight) * 100).toFixed(2)) : 0.0;
-
-    pushEvent({ event_type: "mouse_move", clicked: null, x_pos: e.pageX, y_pos: e.pageY, x_per, y_per });
+    pushEvent({ event_type: "mouse_move", x_pos: pos.x_pos, y_pos: pos.y_pos, x_per: pos.x_per, y_per: pos.y_per });
   }
 
-  //heatmap tracker (touch) — same as mouse tracker but for phones/tablets
   function handleTouchMove(e) {
+    if (!e.touches || e.touches.length === 0) return;
+    const touch = e.touches[0];
+    const pos = updatePointerPosition(touch.pageX, touch.pageY);
+
     const now = Date.now();
     if (now - lastMoveSample < MOUSE_SAMPLE_INTERVAL_MS) return;
-    if (!e.touches || e.touches.length === 0) return;
     lastMoveSample = now;
 
-    const touch = e.touches[0];
-    const pageWidth = document.documentElement.scrollWidth || window.innerWidth;
-    const pageHeight = document.documentElement.scrollHeight || window.innerHeight;
-    const x_per = pageWidth ? Number(((touch.pageX / pageWidth) * 100).toFixed(2)) : 0.0;
-    const y_per = pageHeight ? Number(((touch.pageY / pageHeight) * 100).toFixed(2)) : 0.0;
-
-    pushEvent({ event_type: "mouse_move", clicked: null, x_pos: touch.pageX, y_pos: touch.pageY, x_per, y_per });
+    pushEvent({ event_type: "mouse_move", x_pos: pos.x_pos, y_pos: pos.y_pos, x_per: pos.x_per, y_per: pos.y_per });
   }
 
-  //scroll depth tracker
   const trackedDepths = new Set();
   function handleScroll() {
     const docHeight = document.documentElement.scrollHeight - window.innerHeight;
@@ -514,22 +462,20 @@
     [25, 50, 75, 90, 100].forEach((level) => {
       if (scrollPercent >= level && !trackedDepths.has(level)) {
         trackedDepths.add(level);
-        pushEvent({ event_type: "scroll_depth", clicked: "scroll_" + level, x_pos: level, y_pos: null, x_per: null, y_per: null });
+        pushEvent({ event_type: "scroll_depth", x_pos: level });
       }
     });
   }
 
-  //exit tracker
   function trackExit() {
     if (currentActiveSection) {
       const timeSpent = Math.round((Date.now() - sectionEnterTime) / 1000);
-      pushEvent({ event_type: "section_duration", clicked: currentActiveSection, x_pos: timeSpent, y_pos: null, x_per: null, y_per: null });
+      pushEvent({ event_type: "section_duration", x_pos: timeSpent });
     }
-    pushEvent({ event_type: "session_end", clicked: "session_terminated", x_pos: null, y_pos: null, x_per: null, y_per: null });
+    pushEvent({ event_type: "session_end" });
     flush(true);
   }
 
-  //init tracker (waits for device tracker + location tracker before anything else runs)
   async function init() {
     const [resolvedDevice, resolvedGeo] = await Promise.all([collectClientInfo(), resolveGeoData()]);
     deviceDetails = resolvedDevice;
