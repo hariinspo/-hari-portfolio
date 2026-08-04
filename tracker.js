@@ -258,14 +258,16 @@
 
   async function resolveGeoData() {
     const cached = sessionStorage.getItem("tracker_geo_data_v4");
+    let cachedData = null;
     if (cached) {
       try {
-        const data = JSON.parse(cached);
-        if (data && data.geo_source !== "none") return data;
+        cachedData = JSON.parse(cached);
+        // If we already have GPS, we can just use the cache.
+        if (cachedData && cachedData.geo_source === "gps") return cachedData;
       } catch (e) {}
     }
 
-    const ipGeo = await fetchIPGeoData();
+    const ipGeo = cachedData && cachedData.geo_source === "ip" ? cachedData : await fetchIPGeoData();
     const gps = await requestExactGPS(GPS_TIMEOUT_MS);
 
     let finalGeo = ipGeo;
