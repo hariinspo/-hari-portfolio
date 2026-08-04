@@ -125,67 +125,6 @@
     return { device, os, browser };
   }
 
-  async function fetchIPGeoData() {
-    const providers = [
-      async () => {
-        const r = await fetch("https://ipapi.co/json/");
-        const d = await r.json();
-        return {
-          ip: d.ip || "unknown",
-          country: d.country_name || "unknown",
-          region: d.region || "unknown",
-          city: d.city || "unknown",
-          latitude: parseFloat(d.latitude) || null,
-          longitude: parseFloat(d.longitude) || null
-        };
-      },
-      async () => {
-        const r = await fetch("https://ipinfo.io/json");
-        const d = await r.json();
-        const loc = d.loc ? d.loc.split(",") : [null, null];
-        return {
-          ip: d.ip || "unknown",
-          country: d.country || "unknown",
-          region: d.region || "unknown",
-          city: d.city || "unknown",
-          latitude: parseFloat(loc[0]) || null,
-          longitude: parseFloat(loc[1]) || null
-        };
-      },
-      async () => {
-        const r = await fetch("https://freeipapi.com/api/json");
-        const d = await r.json();
-        return {
-          ip: d.ipAddress || "unknown",
-          country: d.countryName || "unknown",
-          region: d.regionName || "unknown",
-          city: d.cityName || "unknown",
-          latitude: parseFloat(d.latitude) || null,
-          longitude: parseFloat(d.longitude) || null
-        };
-      }
-    ];
-
-    for (const provider of providers) {
-      try {
-        const result = await provider();
-        if (result && result.country && result.country !== "unknown") {
-          return { ...result, geo_source: "ip" };
-        }
-      } catch (e) {}
-    }
-
-    return {
-      ip: "unknown",
-      country: "unknown",
-      region: "unknown",
-      city: "unknown",
-      latitude: null,
-      longitude: null,
-      geo_source: "none"
-    };
-  }
-
   function requestExactGPS(timeoutMs) {
     return new Promise((resolve) => {
       if (!navigator.geolocation) {
@@ -218,24 +157,8 @@
     });
   }
 
-  async function reverseGeocode(latitude, longitude) {
-    try {
-      const r = await fetch(
-        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
-      );
-      const d = await r.json();
-      return {
-        city: d.city || d.locality || "unknown",
-        region: d.principalSubdivision || "unknown",
-        country: d.countryName || "unknown"
-      };
-    } catch (e) {
-      return null;
-    }
-  }
-
   async function resolveGeoData() {
-    const cached = sessionStorage.getItem("tracker_geo_data");
+    const cached = sessionStorage.getItem("tracker_geo_data_v2");
     if (cached) {
       try {
         const data = JSON.parse(cached);
@@ -243,26 +166,19 @@
       } catch (e) {}
     }
 
-    const ipGeo = await fetchIPGeoData();
     const gps = await requestExactGPS(GPS_TIMEOUT_MS);
 
-    let finalGeo = ipGeo;
-    if (gps) {
-      const place = await reverseGeocode(gps.latitude, gps.longitude);
-      finalGeo = place
-        ? {
-            ip: ipGeo.ip,
-            country: place.country,
-            region: place.region,
-            city: place.city,
-            latitude: gps.latitude,
-            longitude: gps.longitude,
-            geo_source: "gps"
-          }
-        : { ...ipGeo, latitude: gps.latitude, longitude: gps.longitude, geo_source: "gps_coords_ip_names" };
-    }
+    const finalGeo = {
+      ip: "unknown",
+      country: "unknown",
+      region: "unknown",
+      city: "unknown",
+      latitude: gps ? gps.latitude : null,
+      longitude: gps ? gps.longitude : null,
+      geo_source: gps ? "gps" : "none"
+    };
 
-    sessionStorage.setItem("tracker_geo_data", JSON.stringify(finalGeo));
+    sessionStorage.setItem("tracker_geo_data_v2", JSON.stringify(finalGeo));
     return finalGeo;
   }
 
