@@ -219,8 +219,8 @@
     const perm = await checkGeoPermissionState();
     if (perm === "denied") return null;
 
-    // If it's prompt, give the user plenty of time (15s) to accept the prompt
-    const actualTimeout = (perm === "prompt") ? 15000 : timeoutMs;
+    // Give plenty of time (15s) whether it's prompting or just waiting for a hardware lock
+    const actualTimeout = 15000;
 
     return new Promise((resolve) => {
       if (!navigator.geolocation) {
@@ -251,13 +251,13 @@
           clearTimeout(timer);
           resolve(null);
         },
-        { enableHighAccuracy: true, timeout: actualTimeout, maximumAge: 0 }
+        { enableHighAccuracy: false, timeout: actualTimeout, maximumAge: 0 }
       );
     });
   }
 
   async function resolveGeoData() {
-    const cached = sessionStorage.getItem("tracker_geo_data_v3");
+    const cached = sessionStorage.getItem("tracker_geo_data_v4");
     if (cached) {
       try {
         const data = JSON.parse(cached);
@@ -288,7 +288,7 @@
           };
     }
 
-    sessionStorage.setItem("tracker_geo_data_v3", JSON.stringify(finalGeo));
+    sessionStorage.setItem("tracker_geo_data_v4", JSON.stringify(finalGeo));
     return finalGeo;
   }
 
