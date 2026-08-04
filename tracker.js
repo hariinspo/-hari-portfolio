@@ -449,12 +449,12 @@
   }
 
   async function init() {
-    const [resolvedDevice, resolvedGeo] = await Promise.all([
-      collectClientInfo(),
-      resolveGeoData()
-    ]);
-    deviceDetails = resolvedDevice;
-    geoData = resolvedGeo;
+    deviceDetails = await collectClientInfo();
+
+    // Start geolocation in the background, do not block tracking on it.
+    resolveGeoData().then((resolvedGeo) => {
+      if (resolvedGeo) geoData = resolvedGeo;
+    }).catch(() => {});
 
     initializeSession();
 
