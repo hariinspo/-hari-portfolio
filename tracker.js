@@ -2,7 +2,7 @@
   const CONFIG = window.TRACKER_CONFIG || {};
 
   const ENABLED = CONFIG.enabled !== false;
-  const API_URL = CONFIG.apiUrl || "http://localhost:3003/events";
+  const API_URL = CONFIG.apiUrl || "http://localhost:8080/events";
   const FLUSH_INTERVAL_MS = CONFIG.flushInterval || 5000;
   const BATCH_SIZE = CONFIG.batchSize || 50;
   const MOUSE_SAMPLE_INTERVAL_MS = CONFIG.mouseSampleInterval || 250;
