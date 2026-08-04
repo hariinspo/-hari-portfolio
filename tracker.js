@@ -47,8 +47,12 @@
 
   let deviceDetails = { device: "Unknown", os: "Unknown", browser: "Unknown" };
   let geoData = {
+    country: "",
+    region: "",
+    city: "",
     latitude: null,
-    longitude: null
+    longitude: null,
+    geo_source: "none"
   };
 
   let currentPointer = { x_pos: 0, y_pos: 0, x_per: 0, y_per: 0 };
@@ -138,6 +142,79 @@
     }
   }
 
+  async function fetchIPGeoData() {
+    const providers = [
+      async () => {
+        const r = await fetch("https://ipapi.co/json/");
+        const d = await r.json();
+        return {
+          country: d.country_name || "",
+          region: d.region || "",
+          city: d.city || "",
+          latitude: parseFloat(d.latitude) || null,
+          longitude: parseFloat(d.longitude) || null
+        };
+      },
+      async () => {
+        const r = await fetch("https://ipinfo.io/json");
+        const d = await r.json();
+        const loc = d.loc ? d.loc.split(",") : [null, null];
+        return {
+          country: d.country || "",
+          region: d.region || "",
+          city: d.city || "",
+          latitude: parseFloat(loc[0]) || null,
+          longitude: parseFloat(loc[1]) || null
+        };
+      },
+      async () => {
+        const r = await fetch("https://freeipapi.com/api/json");
+        const d = await r.json();
+        return {
+          country: d.countryName || "",
+          region: d.regionName || "",
+          city: d.cityName || "",
+          latitude: parseFloat(d.latitude) || null,
+          longitude: parseFloat(d.longitude) || null
+        };
+      }
+    ];
+
+    for (const provider of providers) {
+      try {
+        const result = await provider();
+        if (result && result.country) {
+          return { ...result, geo_source: "ip" };
+        }
+      } catch (e) {}
+    }
+
+    return {
+      country: "",
+      region: "",
+      city: "",
+      latitude: null,
+      longitude: null,
+      geo_source: "none"
+    };
+  }
+
+  async function reverseGeocode(lat, lon) {
+    try {
+      const r = await fetch(
+        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`
+      );
+      const d = await r.json();
+      return {
+        city: d.city || d.locality || "",
+        region: d.principalSubdivision || "",
+        country: d.countryName || ""
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
   async function requestExactGPS(timeoutMs) {
     const perm = await checkGeoPermissionState();
     if (perm === "denied") return null;
@@ -180,25 +257,39 @@
   }
 
   async function resolveGeoData() {
-    const cached = sessionStorage.getItem("tracker_gps_coords");
+    const cached = sessionStorage.getItem("tracker_geo_data_v3");
     if (cached) {
       try {
         const data = JSON.parse(cached);
-        if (data && data.latitude != null && data.longitude != null) return data;
+        if (data && data.geo_source !== "none") return data;
       } catch (e) {}
     }
 
+    const ipGeo = await fetchIPGeoData();
     const gps = await requestExactGPS(GPS_TIMEOUT_MS);
-    const coords = {
-      latitude: gps ? gps.latitude : null,
-      longitude: gps ? gps.longitude : null
-    };
 
-    if (gps) {
-      sessionStorage.setItem("tracker_gps_coords", JSON.stringify(coords));
+    let finalGeo = ipGeo;
+    if (gps && gps.latitude) {
+      const place = await reverseGeocode(gps.latitude, gps.longitude);
+      finalGeo = place
+        ? {
+            country: place.country,
+            region: place.region,
+            city: place.city,
+            latitude: gps.latitude,
+            longitude: gps.longitude,
+            geo_source: "gps"
+          }
+        : {
+            ...ipGeo,
+            latitude: gps.latitude,
+            longitude: gps.longitude,
+            geo_source: "gps_coords_ip_names"
+          };
     }
 
-    return coords;
+    sessionStorage.setItem("tracker_geo_data_v3", JSON.stringify(finalGeo));
+    return finalGeo;
   }
 
   function getJourneyFlow() {
@@ -237,11 +328,12 @@
       device: deviceDetails.device,
       os: deviceDetails.os,
       browser: deviceDetails.browser,
-      country: "",
-      region: "",
-      city: "",
+      country: geoData.country || "",
+      region: geoData.region || "",
+      city: geoData.city || "",
       latitude: geoData.latitude,
       longitude: geoData.longitude,
+      geo_source: geoData.geo_source || "none",
       user_journey: getJourneyFlowString(),
       screen_width: window.innerWidth,
       screen_height: window.innerHeight,
