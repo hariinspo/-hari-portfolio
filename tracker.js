@@ -46,15 +46,6 @@
   let queue = [];
 
   let deviceDetails = { device: "Unknown", os: "Unknown", browser: "Unknown" };
-  let geoData = {
-    country: "",
-    region: "",
-    city: "",
-    latitude: null,
-    longitude: null,
-    geo_source: "none"
-  };
-
   let currentPointer = { x_pos: 0, y_pos: 0, x_per: 0, y_per: 0 };
 
   function updatePointerPosition(pageX, pageY) {
@@ -132,167 +123,6 @@
     return { device, os, browser };
   }
 
-  async function checkGeoPermissionState() {
-    if (!navigator.permissions || !navigator.permissions.query) return "unsupported";
-    try {
-      const status = await navigator.permissions.query({ name: "geolocation" });
-      return status.state; // "granted" | "denied" | "prompt"
-    } catch (e) {
-      return "unsupported";
-    }
-  }
-
-  async function fetchIPGeoData() {
-    const providers = [
-      async () => {
-        const r = await fetch("https://ipapi.co/json/");
-        const d = await r.json();
-        return {
-          country: d.country_name || "",
-          region: d.region || "",
-          city: d.city || "",
-          latitude: parseFloat(d.latitude) || null,
-          longitude: parseFloat(d.longitude) || null
-        };
-      },
-      async () => {
-        const r = await fetch("https://ipinfo.io/json");
-        const d = await r.json();
-        const loc = d.loc ? d.loc.split(",") : [null, null];
-        return {
-          country: d.country || "",
-          region: d.region || "",
-          city: d.city || "",
-          latitude: parseFloat(loc[0]) || null,
-          longitude: parseFloat(loc[1]) || null
-        };
-      },
-      async () => {
-        const r = await fetch("https://freeipapi.com/api/json");
-        const d = await r.json();
-        return {
-          country: d.countryName || "",
-          region: d.regionName || "",
-          city: d.cityName || "",
-          latitude: parseFloat(d.latitude) || null,
-          longitude: parseFloat(d.longitude) || null
-        };
-      }
-    ];
-
-    for (const provider of providers) {
-      try {
-        const result = await provider();
-        if (result && result.country) {
-          return { ...result, geo_source: "ip" };
-        }
-      } catch (e) {}
-    }
-
-    return {
-      country: "",
-      region: "",
-      city: "",
-      latitude: null,
-      longitude: null,
-      geo_source: "none"
-    };
-  }
-
-  async function reverseGeocode(lat, lon) {
-    try {
-      const r = await fetch(
-        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`
-      );
-      const d = await r.json();
-      return {
-        city: d.city || d.locality || "",
-        region: d.principalSubdivision || "",
-        country: d.countryName || ""
-      };
-    } catch (e) {
-      return null;
-    }
-  }
-
-  async function requestExactGPS(timeoutMs) {
-    const perm = await checkGeoPermissionState();
-    if (perm === "denied") return null;
-
-    // Give plenty of time (15s) whether it's prompting or just waiting for a hardware lock
-    const actualTimeout = 15000;
-
-    return new Promise((resolve) => {
-      if (!navigator.geolocation) {
-        resolve(null);
-        return;
-      }
-      let settled = false;
-      const timer = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          resolve(null);
-        }
-      }, actualTimeout);
-
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          resolve({
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude
-          });
-        },
-        () => {
-          if (settled) return;
-          settled = true;
-          clearTimeout(timer);
-          resolve(null);
-        },
-        { enableHighAccuracy: false, timeout: actualTimeout, maximumAge: 0 }
-      );
-    });
-  }
-
-  async function resolveGeoData() {
-    const cached = sessionStorage.getItem("tracker_geo_data_v4");
-    let cachedData = null;
-    if (cached) {
-      try {
-        cachedData = JSON.parse(cached);
-        // If we already have GPS, we can just use the cache.
-        if (cachedData && cachedData.geo_source === "gps") return cachedData;
-      } catch (e) {}
-    }
-
-    const ipGeo = cachedData && cachedData.geo_source === "ip" ? cachedData : await fetchIPGeoData();
-    const gps = await requestExactGPS(GPS_TIMEOUT_MS);
-
-    let finalGeo = ipGeo;
-    if (gps && gps.latitude) {
-      const place = await reverseGeocode(gps.latitude, gps.longitude);
-      finalGeo = place
-        ? {
-            country: place.country,
-            region: place.region,
-            city: place.city,
-            latitude: gps.latitude,
-            longitude: gps.longitude,
-            geo_source: "gps"
-          }
-        : {
-            ...ipGeo,
-            latitude: gps.latitude,
-            longitude: gps.longitude,
-            geo_source: "gps_coords_ip_names"
-          };
-    }
-
-    sessionStorage.setItem("tracker_geo_data_v4", JSON.stringify(finalGeo));
-    return finalGeo;
-  }
 
   function getJourneyFlow() {
     try {
@@ -330,12 +160,12 @@
       device: deviceDetails.device,
       os: deviceDetails.os,
       browser: deviceDetails.browser,
-      country: geoData.country || "",
-      region: geoData.region || "",
-      city: geoData.city || "",
-      latitude: geoData.latitude,
-      longitude: geoData.longitude,
-      geo_source: geoData.geo_source || "none",
+      country: "",
+      region: "",
+      city: "",
+      latitude: null,
+      longitude: null,
+      geo_source: "",
       user_journey: getJourneyFlowString(),
       screen_width: window.innerWidth,
       screen_height: window.innerHeight,
@@ -543,12 +373,8 @@
   }
 
   async function init() {
-    deviceDetails = await collectClientInfo();
-
-    // Start geolocation in the background, do not block tracking on it.
-    resolveGeoData().then((resolvedGeo) => {
-      if (resolvedGeo) geoData = resolvedGeo;
-    }).catch(() => {});
+    const info = await collectClientInfo();
+    deviceDetails = info;
 
     initializeSession();
 
