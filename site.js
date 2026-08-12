@@ -3,6 +3,8 @@
    ========================================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
+  const isFileProtocol = window.location.protocol === "file:";
+  const isLocalDev = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
 
   // =====================================
   // 1. Mobile Navigation Menu
@@ -12,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (menuBtn && navLinks) {
     menuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
       navLinks.classList.toggle("active");
       if (navLinks.classList.contains("active")) {
         menuBtn.innerHTML = "&#10005;"; // Cross symbol
@@ -20,20 +23,23 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    // Close menu when clicking outside
-    document.addEventListener("click", (e) => {
-      if (navLinks.classList.contains("active") && !navLinks.contains(e.target) && !menuBtn.contains(e.target)) {
+    // Close menu when clicking outside or clicking any nav link
+    document.addEventListener("click", () => {
+      if (navLinks.classList.contains("active")) {
         navLinks.classList.remove("active");
         menuBtn.innerHTML = "&#9776;";
       }
     });
     
-    // Close menu when clicking any nav button
-    navLinks.querySelectorAll(".nav-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
+    navLinks.querySelectorAll("a").forEach(link => {
+      link.addEventListener("click", () => {
         navLinks.classList.remove("active");
         menuBtn.innerHTML = "&#9776;";
       });
+    });
+
+    navLinks.addEventListener("click", (e) => {
+      e.stopPropagation();
     });
   }
 
@@ -99,31 +105,31 @@ document.addEventListener("DOMContentLoaded", () => {
   // 4. Section Scroll Active State Observer & Path Sync
   // =====================================
   const sections = document.querySelectorAll("section[id]");
-  const navItems = document.querySelectorAll(".nav-links .nav-btn");
+  const navItems = document.querySelectorAll(".nav-links a");
 
   if (sections.length && navItems.length) {
     const scrollObserver = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           const sectionId = entry.target.getAttribute("id");
-          const targetPath = `/${sectionId}`;
+          const targetPath = `#${sectionId}`;
           
           navItems.forEach(item => {
-            const target = item.getAttribute("data-target");
-            if (target === sectionId) {
+            const href = item.getAttribute("href");
+            if (href === targetPath || href === `#${sectionId}`) {
               item.classList.add("active");
-              // Scroll the nav link into view inside the horizontally scrollable container
-              item.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
             } else {
               item.classList.remove("active");
             }
           });
 
-          // Sync browser address bar hash dynamically during scroll
-          history.replaceState(null, null, `#${sectionId}`);
+          // Sync browser address bar dynamically during scroll
+          if (!isFileProtocol) {
+    history.replaceState(null, null, `#${sectionId}`);
+}
         }
       });
-    }, { threshold: 0.25, rootMargin: "-80px 0px -20% 0px" });
+    }, { threshold: 0.35, rootMargin: "-80px 0px 0px 0px" });
 
     sections.forEach(section => {
       scrollObserver.observe(section);
@@ -668,75 +674,36 @@ document.addEventListener("DOMContentLoaded", () => {
   bindDirectMessageSubmit();
 
   // =====================================
-  // 10. SPA Path Routing (Hash Navigation)
+  // 10. SPA Path Routing (Hashless Navigation)
   // =====================================
-  const VALID_SECTIONS = [
-    "home", "about", "skills", "projects", "experience", 
-    "education", "certifications", "blog", "testimonials", "contact"
-  ];
-
   function resolveInitialRoute() {
     const hash = window.location.hash;
-    let targetSectionId = "";
-    
-    if (hash) {
-      targetSectionId = hash.replace("#", "").replace("/", "");
-    } else {
-      // Fallback: check if the pathname has a section (e.g. from index.html/blog)
-      const path = window.location.pathname;
-      const pathParts = path.split("/");
-      const lastPart = pathParts[pathParts.length - 1];
-      if (VALID_SECTIONS.includes(lastPart)) {
-        targetSectionId = lastPart;
-      }
-    }
-    
-    if (targetSectionId && VALID_SECTIONS.includes(targetSectionId)) {
-      const targetSection = document.getElementById(targetSectionId);
-      if (targetSection) {
+
+    if (!hash) return;
+
+    const sectionId = hash.substring(1);
+
+    const targetSection = document.getElementById(sectionId);
+
+    if (targetSection) {
         setTimeout(() => {
-          targetSection.scrollIntoView({ behavior: "smooth" });
-        }, 300);
-      }
+            targetSection.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        }, 200);
     }
-  }
+}
 
-  // Handle nav button clicks
-  const navBtns = document.querySelectorAll(".nav-links .nav-btn");
-  navBtns.forEach(btn => {
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      const sectionId = btn.getAttribute("data-target");
-      const targetSection = document.getElementById(sectionId);
-      
-      if (targetSection) {
-        targetSection.scrollIntoView({ behavior: "smooth" });
-        
-        // Update active class
-        navBtns.forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        
-        // Update browser address bar hash
-        history.pushState(null, null, `#${sectionId}`);
-        
-        // Trigger pageview in analytics tracker (if tracker exists)
-        if (window.TrackerEngine && typeof window.TrackerEngine.logPageView === "function") {
-          window.TrackerEngine.logPageView(`/${sectionId}`);
-        }
-      }
-    });
-  });
-
-  // Keep compatibility for other internal standard links pointing to hashes (e.g. #about or #projects)
   document.addEventListener("click", (e) => {
     const anchor = e.target.closest("a");
     if (!anchor) return;
     
     const href = anchor.getAttribute("href");
-    if (!href) return;
+     if (!href || !href.startsWith("#")) return;
     
-    const SPA_ROUTES = VALID_SECTIONS.map(s => `/${s}`);
-    const hashMatches = href.match(/^#(home|about|skills|projects|experience|education|certifications|blog|testimonials|contact)$/);
+    const SPA_ROUTES = ["#home", "#about", "#projects", "#skills", "#contact"];
+    const hashMatches = href.match(/^#(home|about|projects|skills|contact)$/);
     
     if (SPA_ROUTES.includes(href) || hashMatches) {
       e.preventDefault();
@@ -747,21 +714,63 @@ document.addEventListener("DOMContentLoaded", () => {
       if (targetSection) {
         targetSection.scrollIntoView({ behavior: "smooth" });
         
-        // Update browser address bar hash
-        history.pushState(null, null, `#${sectionId}`);
-        
-        // Trigger pageview in analytics tracker (if tracker exists)
-        if (window.TrackerEngine && typeof window.TrackerEngine.logPageView === "function") {
-          window.TrackerEngine.logPageView(`/${sectionId}`);
+        // Update browser address bar path conditionally based on env
+        if (!isFileProtocol) {
+         const targetPath = `#${sectionId}`;
+
+history.pushState(null, null, targetPath);
+
+if (
+    window.TrackerEngine &&
+    typeof window.TrackerEngine.logPageView === "function"
+) {
+    window.TrackerEngine.logPageView(targetPath);
+}
         }
       }
     }
   });
 
-  // Call on load, back/forward popstate, and hash change events
+  // =====================================
+  // 11. Dynamic Circular Favicon Generator
+  // =====================================
+  function createCircularFavicon() {
+    const favicon = document.querySelector("link[rel='icon']");
+    if (!favicon) return;
+
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.src = favicon.getAttribute("href");
+    
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const size = 128; // standard high-res favicon size
+      canvas.width = size;
+      canvas.height = size;
+      
+      const ctx = canvas.getContext("2d");
+      
+      // Clear canvas (transparent background)
+      ctx.clearRect(0, 0, size, size);
+      
+      // Create a circular clipping mask
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, (size / 2) - 1, 0, Math.PI * 2);
+      ctx.clip();
+      
+      // Draw the original logo image centered and scaled
+      ctx.drawImage(img, 0, 0, size, size);
+      
+      // Replace the favicon href with the transparent circular data URL
+      favicon.setAttribute("href", canvas.toDataURL("image/png"));
+    };
+  }
+
+  createCircularFavicon();
+
+  // Call on load and popstate history events
   window.addEventListener("load", resolveInitialRoute);
   window.addEventListener("popstate", resolveInitialRoute);
-  window.addEventListener("hashchange", resolveInitialRoute);
 
   renderComments();
 });

@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hari Nandha Kumar C | Full Stack & Backend Engineer</title>
+  <title>Hari's Portfolio</title>
   <meta name="description" content="Portfolio of Hari Nandha Kumar C - B.Tech CSBS student, Full Stack Developer, and Backend Engineer specializing in Rust, ClickHouse, and systems engineering.">
   <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="assets/Logo.png?v=3">
 </head>
 <body>
 
@@ -18,25 +19,21 @@
 
   <!-- NAVIGATION -->
   <nav>
-    <a href="/home" class="logo" data-id="nav_logo">
+    <a href="#home" class="logo" id="nav-logo" data-id="nav_logo">
+      <img src="assets/Logo.png" alt="HNK Logo" class="logo-img">
       <span>HNK</span>
     </a>
 
-    <button class="menu-btn" aria-label="Toggle Navigation" data-id="mobile_menu_btn">
+    <button class="menu-btn" aria-label="Toggle Navigation" id="mobile-menu-btn" data-id="mobile_menu_btn">
       &#9776;
     </button>
 
     <div class="nav-links">
-      <button id="home-btn" class="nav-btn active" data-target="home">Home</button>
-      <button id="about-btn" class="nav-btn" data-target="about">About</button>
-      <button id="skills-btn" class="nav-btn" data-target="skills">Skills</button>
-      <button id="projects-btn" class="nav-btn" data-target="projects">Projects</button>
-      <button id="experience-btn" class="nav-btn" data-target="experience">Experience</button>
-      <button id="education-btn" class="nav-btn" data-target="education">Education</button>
-      <button id="certifications-btn" class="nav-btn" data-target="certifications">Certifications</button>
-      <button id="blog-btn" class="nav-btn" data-target="blog">Blog</button>
-      <button id="testimonials-btn" class="nav-btn" data-target="testimonials">Testimonials</button>
-      <button id="contact-btn" class="nav-btn" data-target="contact">Contact</button>
+      <a href="#home" class="active" id="nav-home" data-id="nav_home">Home</a>
+      <a href="#about" id="nav-about" data-id="nav_about">About</a>
+      <a href="#projects" id="nav-projects" data-id="nav_projects">Projects</a>
+      <a href="#skills" id="nav-skills" data-id="nav_skills">Skills</a>
+      <a href="#contact" id="nav-contact" data-id="nav_contact">Contact</a>
     </div>
   </nav>
 
@@ -48,6 +45,7 @@
       <div class="hero-grid">
         
         <div class="hero-info">
+          
           <h1 class="gradient-text">
             Hello, I'm <br>
             <span class="green-glow-text">HARI NANDHA KUMAR C</span>
@@ -59,7 +57,7 @@
           </h2>
           
           <p class="hero-desc">
-            B.Tech Computer Science & Business Systems student at Panimalar Engineering College. Specializing in high-performance analytics, custom database pipelines, and scalable backend infrastructures.
+            B.Tech Computer Science & Business Systems student at Panimalar Engineering College. Specialising in high-performance analytics, custom database pipelines, and scalable backend infrastructures.
           </p>
           
           <div class="hero-tags">
@@ -67,22 +65,24 @@
             <span class="pill">ClickHouse</span>
             <span class="pill">PostgreSQL</span>
             <span class="pill">JavaScript</span>
-            <span class="pill">Java</span>
+            <span class="pill">Axum</span>
             <span class="pill">Docker</span>
           </div>
           
           <div class="btn-container">
-            <button class="btn btn-primary" onclick="document.getElementById('projects').scrollIntoView({behavior: 'smooth'})" data-id="hero_portfolio_btn">
+            <a href="#projects" class="btn btn-primary" id="hero-portfolio-btn" data-id="hero_portfolio_btn">
               Projects &darr;
-            </button>
-            <a href="resume.pdf" class="btn btn-secondary" download data-id="hero_resume_btn">
+            </a>
+            <a href="resume.pdf" class="btn btn-secondary" download id="hero-resume-btn" data-id="hero_resume_btn">
               Download Resume ↓
             </a>
           </div>
         </div>
 
         <div class="hero-visual">
+          <!-- Code Editor Mockup Window (Typing Style) -->
           <div class="code-window" data-id="hero_code_window">
+            
             <div class="code-window-header">
               <div class="window-controls">
                 <span class="window-dot red"></span>
@@ -104,23 +104,24 @@
             </div>
             
             <div class="code-window-footer">
-              <button class="footer-btn btn-run" onclick="document.getElementById('about').scrollIntoView({behavior: 'smooth'})" data-id="run_profile_btn">
+              <a href="#about" class="footer-btn btn-run" data-id="run_profile_btn">
                 <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M8 5v14l11-7z"/>
                 </svg>
                 Run Profile
-              </button>
-              <button class="footer-btn btn-view" onclick="document.getElementById('projects').scrollIntoView({behavior: 'smooth'})" data-id="view_projects_btn">
+              </a>
+              <a href="#projects" class="footer-btn btn-view" data-id="view_projects_btn">
                 <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z"/>
                 </svg>
                 View Projects
-              </button>
+              </a>
               
               <div class="footer-avatar">
                 <img src="profile.png" alt="Hari" onerror="this.style.display='none'">
               </div>
             </div>
+            
           </div>
         </div>
 
@@ -139,25 +140,25 @@
         <div class="about-bio">
           <h2>Who Am I</h2>
           <p>
-            I am a B.Tech student in Computer Science & Business Systems at Panimalar Engineering College (Anna University). My core interest lies in backend development, database architecture, and low-latency systems.
+            I have recently completed my B.Tech degree in Computer Science & Business Systems at Panimalar Engineering College. My core interest lies in backend development, database architecture, and low-latency systems. 
           </p>
           <p>
             I specialize in engineering systems using <strong>Rust</strong> and <strong>SQL</strong>, and managing column-oriented data storage in <strong>ClickHouse</strong> for analytics pipelines. I focus on building reliable software with clean structure and robust system design.
           </p>
           <div class="btn-container">
-            <a href="resume.pdf" class="btn btn-primary" download data-id="about_resume_btn">
+            <a href="resume.pdf" class="btn btn-primary" download id="about-resume-btn" data-id="about_resume_btn">
               Download Resume ↓
             </a>
-            <button class="btn btn-secondary" onclick="document.getElementById('projects').scrollIntoView({behavior: 'smooth'})" data-id="about_portfolio_btn">
+            <a href="#projects" class="btn btn-secondary" id="about-portfolio-btn" data-id="about_portfolio_btn">
               Explore Projects &rarr;
-            </button>
+            </a>
           </div>
         </div>
 
         <div class="avatar-container">
           <div class="avatar-glow">
             <div class="avatar-inner">
-              <img src="Media.jpg" alt="Hari Nandha Kumar C" style="width: 100%; height: 100%; object-fit: cover;">
+              <img src="assets/Media.jpg" alt="Hari Nandha Kumar C" style="width: 100%; height: 100%; object-fit: cover;">
             </div>
           </div>
         </div>
@@ -166,7 +167,7 @@
       <!-- COUNTER WIDGETS -->
       <div class="stats-container">
         <div class="stat-card" data-id="stat_projects">
-          <h3 class="stat-number" data-target="6" data-suffix="+">0+</h3>
+          <h3 class="stat-number" data-target="5" data-suffix="+">0+</h3>
           <p>Projects Built</p>
         </div>
         <div class="stat-card" data-id="stat_certifications">
@@ -174,21 +175,187 @@
           <p>Certifications</p>
         </div>
         <div class="stat-card" data-id="stat_experience">
-          <h3 class="stat-number" data-target="2" data-suffix=" Internships">0 Internships</h3>
+          <h3 class="stat-number" data-target="6" data-suffix=" Months">0 Months</h3>
           <p>Experience</p>
         </div>
       </div>
+
+      <!-- EXPERIENCE & EDUCATION TIMELINES -->
+      <div class="timeline-section">
+        
+        <!-- Experience -->
+        <div>
+          <h3 class="timeline-title">
+            <span>💼</span> Work Experience
+          </h3>
+          <div class="timeline-container">
+            
+            <div class="timeline-item active">
+              <div class="timeline-meta">
+                <span class="timeline-date">Current</span>
+                <span class="pill">Full Time</span>
+              </div>
+              <h4>Software Engineer</h4>
+              <p class="timeline-org">Inspoworks Technologies • Chennai</p>
+              <ul>
+                <li>Developing high-performance analytics tracker platforms.</li>
+                <li>Writing backend microservices in Rust using Axum and ClickHouse.</li>
+                <li>Developing event tracking heatmaps and conversion funnel logic.</li>
+              </ul>
+            </div>
+
+            <div class="timeline-item">
+              <div class="timeline-meta">
+                <span class="timeline-date">May 2025 - Jun 2025</span>
+                <span class="pill">Internship</span>
+              </div>
+              <h4>Web Development Intern</h4>
+              <p class="timeline-org">InternPe • Chennai, India</p>
+              <ul>
+                <li>Acquired hands-on experience in HTML, CSS, JavaScript, and UI/UX.</li>
+                <li>Worked on frontend components for real-time applications.</li>
+              </ul>
+            </div>
+
+            <div class="timeline-item">
+              <div class="timeline-meta">
+                <span class="timeline-date">May 2025 - Jun 2025</span>
+                <span class="pill">Internship</span>
+              </div>
+              <h4>Web Based Application Intern</h4>
+              <p class="timeline-org">TCS iON • Chennai, India</p>
+              <ul>
+                <li>Designed security components including custom CAPTCHA verification services.</li>
+                <li>Implemented clean, responsive interfaces using standard HTML/CSS.</li>
+              </ul>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Education -->
+        <div>
+          <h3 class="timeline-title">
+            <span>🎓</span> Education
+          </h3>
+          <div class="timeline-container">
+            
+            <div class="timeline-item active">
+              <div class="timeline-meta">
+                <span class="timeline-date">2022 - 2026 (Expected)</span>
+                <span class="pill">B.Tech</span>
+              </div>
+              <h4>Computer Science & Business Systems</h4>
+              <p class="timeline-org">Panimalar Engineering College (Anna University)</p>
+              <ul>
+                <li>Current Cumulative GPA: <strong>7.9 / 10</strong>.</li>
+                <li>Specialized in algorithmic design, database management, and business operations.</li>
+              </ul>
+            </div>
+
+            <div class="timeline-item">
+              <div class="timeline-meta">
+                <span class="timeline-date">2008 - 2022</span>
+                <span class="pill">High School</span>
+              </div>
+              <h4>Higher Secondary Education (HSE)</h4>
+              <p class="timeline-org">The TVS School • Madurai</p>
+              <ul>
+                <li>Graduated with a final score of <strong>71%</strong>.</li>
+                <li>Strong foundation in mathematics and science.</li>
+              </ul>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
     </section>
 
-    <!-- SECTION 3: SKILLS -->
+    <!-- SECTION 3: PROJECTS -->
+    <section id="projects" data-section="projects">
+      <div class="section-header">
+        <span class="section-tag">Showcase</span>
+        <h2>Projects</h2>
+        <p class="tagline">A selection of backend systems, mobile apps, and tools I have engineered</p>
+      </div>
+
+      <div class="project-grid">
+        
+        <!-- Project 1 -->
+        <div class="project-card" id="project-card-analytics" data-id="project_analytics">
+          <span class="project-status in-progress">In Progress</span>
+          <h3>Click Tracking Analytics Platform</h3>
+          <p>
+            An analytics tracking framework mapping client-side page telemetry (clicks, scrolls, navigation paths) and pushing them to a Rust pipeline. Implements live viewport coordinate conversions for heatmap visualisations.
+          </p>
+          <div class="project-tags">
+            <span class="pill">Rust</span>
+            <span class="pill">Axum</span>
+            <span class="pill">ClickHouse</span>
+            <span class="pill">Cloudflare</span>
+          </div>
+        </div>
+
+        <!-- Project 2 -->
+        <div class="project-card" id="project-card-sync-service" data-id="project_sync_service">
+          <span class="project-status completed">Completed</span>
+          <h3>ClickHouse &rarr; PostgreSQL Sync</h3>
+          <p>
+            An incremental data synchronisation service built to periodically sync analytical aggregates into transactional database layers. Implements transactional watermark boundaries to avoid processing duplicates.
+          </p>
+          <div class="project-tags">
+            <span class="pill">Rust</span>
+            <span class="pill">ClickHouse</span>
+            <span class="pill">PostgreSQL</span>
+            <span class="pill">Docker</span>
+          </div>
+        </div>
+
+        <!-- Project 3 -->
+        <div class="project-card" id="project-card-hexaboard" data-id="project_hexaboard">
+          <span class="project-status hackathon">Hackathon</span>
+          <h3>HexaBoard Onboarding Platform</h3>
+          <p>
+            Developed during the Hexaware Hackathon. An AI-powered training and scoring platform incorporating automated quizzes, onboarding paths, and AI feedback panels to evaluate trainee progression.
+          </p>
+          <div class="project-tags">
+            <span class="pill">ReactJS</span>
+            <span class="pill">Firebase</span>
+            <span class="pill">Gemini AI</span>
+            <span class="pill">Node.js</span>
+          </div>
+        </div>
+
+        <!-- Project 4 -->
+        <div class="project-card" id="project-card-vehicle-repairs" data-id="project_vehicle_repairs">
+          <span class="project-status completed">Completed</span>
+          <h3>On-the-Go Vehicle Repairs</h3>
+          <p>
+            A mobile app connecting vehicle owners with nearby service mechanics in real-time. Features active location tagging, push alerts, mechanic ratings, and secure authentication pipelines.
+          </p>
+          <div class="project-tags">
+            <span class="pill">React Native</span>
+            <span class="pill">Node.js</span>
+            <span class="pill">MongoDB</span>
+            <span class="pill">JWT</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SECTION 4: SKILLS -->
     <section id="skills" data-section="skills">
       <div class="section-header">
         <span class="section-tag">Competency</span>
-        <h2>Skills & Accolades</h2>
-        <p class="tagline">My technology stack and academic achievements</p>
+        <h2>Skills & Credentials</h2>
+        <p class="tagline">Certifications, technology stack, and academic accolades</p>
       </div>
 
+      <!-- Technical Skills Grid -->
       <div class="skills-main-grid">
+        
         <div class="skill-category" data-id="skill_cat_programming">
           <h3>💻 Programming Languages</h3>
           <div class="skill-pills">
@@ -218,6 +385,7 @@
           <h3>☁️ DevOps & Tools</h3>
           <div class="skill-pills">
             <span class="pill">Docker</span>
+            <span class="pill">Cloudflare Workers</span>
             <span class="pill">Git</span>
             <span class="pill">GitHub</span>
             <span class="pill">ChatGPT API</span>
@@ -226,350 +394,98 @@
         </div>
 
         <div class="skill-category" data-id="skill_cat_soft">
-          <h3>🤝 Areas of Interest & Soft Skills</h3>
+          <h3>🤝 Leadership & Methods</h3>
           <div class="skill-pills">
-            <span class="pill">Web Development</span>
-            <span class="pill">Full Stack Development</span>
             <span class="pill">Problem Solving</span>
-            <span class="pill">Leadership</span>
             <span class="pill">Team Collaboration</span>
             <span class="pill">Adaptability</span>
-            <span class="pill">Event Coordinating</span>
+            <span class="pill">Event Organizing</span>
+            <span class="pill">Technical Writing</span>
           </div>
         </div>
+
       </div>
 
-      <div style="margin-top: 40px;">
-        <h3 class="timeline-title" style="margin-bottom: 20px;">🏆 Achievements & Extra Curriculars</h3>
-        <div class="achievement-list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
-          <div class="achievement-item" data-id="achieve_pecteam">
-            <span class="achievement-icon">🥇</span>
-            <div class="achievement-content">
-              <h4>PECTEAM 2K25 - First Place</h4>
-              <p>Won 1st prize for Best Paper - "Infant Cry Recognition System using Arduino".</p>
+      <!-- Credentials & Accolades -->
+      <div class="certs-achieve-grid">
+        
+        <!-- Certifications -->
+        <div>
+          <h3 class="timeline-title">
+            <span>📜</span> Certifications
+          </h3>
+          
+          <div class="cert-card" data-id="cert_oracle">
+            <div class="cert-info">
+              <h4>Oracle Java SE 11 Professional</h4>
+              <p>Oracle Certified Java Developer</p>
             </div>
+            <span class="cert-date">Apr 2025</span>
           </div>
 
-          <div class="achievement-item" data-id="achieve_codeburst">
-            <span class="achievement-icon">🥈</span>
-            <div class="achievement-content">
-              <h4>CODEBURST - Second Place</h4>
-              <p>Secured 2nd prize in competitive coding event at Sairam Engineering College.</p>
+          <div class="cert-card" data-id="cert_nptel">
+            <div class="cert-info">
+              <h4>Programming in Java</h4>
+              <p>NPTEL National Certification</p>
             </div>
+            <span class="cert-date">Jan 2024</span>
           </div>
 
-          <div class="achievement-item" data-id="achieve_volunteer">
-            <span class="achievement-icon">🎤</span>
-            <div class="achievement-content">
-              <h4>Community Meetup Volunteer</h4>
-              <p>Volunteered for Chennai React, D3, Code on JVM monthly developer meetups.</p>
+          <div class="cert-card" data-id="cert_coursera">
+            <div class="cert-info">
+              <h4>Introduction to Front-End Dev</h4>
+              <p>Coursera • Meta</p>
             </div>
-          </div>
-
-          <div class="achievement-item" data-id="achieve_coordinator">
-            <span class="achievement-icon">📋</span>
-            <div class="achievement-content">
-              <h4>MADASA'25 Event Coordinator</h4>
-              <p>Coordinator for the Computer Science & Business Systems department symposium.</p>
-            </div>
+            <span class="cert-date">Jun 2024</span>
           </div>
         </div>
+
+        <!-- Achievements -->
+        <div>
+          <h3 class="timeline-title">
+            <span>🏆</span> Achievements & Activities
+          </h3>
+          <div class="achievement-list">
+            
+            <div class="achievement-item" data-id="achieve_pecteam">
+              <span class="achievement-icon">🥇</span>
+              <div class="achievement-content">
+                <h4>PECTEAM 2K25 - First Place</h4>
+                <p>Awarded 1st prize for best paper presentation on "Infant Cry Recognition System using Arduino".</p>
+              </div>
+            </div>
+
+            <div class="achievement-item" data-id="achieve_codeburst">
+              <span class="achievement-icon">🥈</span>
+              <div class="achievement-content">
+                <h4>CODEBURST - Second Place</h4>
+                <p>Won 2nd prize in the Competitive coding event at Sairam Engineering College.</p>
+              </div>
+            </div>
+
+            <div class="achievement-item" data-id="achieve_volunteer">
+              <span class="achievement-icon">🎤</span>
+              <div class="achievement-content">
+                <h4>Community Volunteering</h4>
+                <p>Active volunteer at Chennai React, D3, and Code on JVM developer meetups.</p>
+              </div>
+            </div>
+
+            <div class="achievement-item" data-id="achieve_coordinator">
+              <span class="achievement-icon">📋</span>
+              <div class="achievement-content">
+                <h4>Symposium Coordinator</h4>
+                <p>Assigned Student Coordinator for CSBS department symposium MADASA'25.</p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
       </div>
     </section>
 
-    <!-- SECTION 4: PROJECTS -->
-    <section id="projects" data-section="projects">
-      <div class="section-header">
-        <span class="section-tag">Showcase</span>
-        <h2>Projects</h2>
-        <p class="tagline">A selection of backend systems, mobile apps, and tools I have engineered</p>
-      </div>
-
-      <div class="project-grid">
-        <!-- Project 1 -->
-        <div class="project-card" data-id="project_analytics">
-          <span class="project-status in-progress">In Progress</span>
-          <h3>User Click Tracking Analytics Platform</h3>
-          <p>
-            An analytics tracking framework mapping client-side page telemetry (clicks, scrolls, navigation paths) and pushing them to a Rust pipeline. Implements live viewport coordinate conversions for heatmap visualizations.
-          </p>
-          <div class="project-tags">
-            <span class="pill">Rust</span>
-            <span class="pill">Axum</span>
-            <span class="pill">ClickHouse</span>
-            <span class="pill">JavaScript</span>
-          </div>
-        </div>
-
-        <!-- Project 2 -->
-        <div class="project-card" data-id="project_hexaboard">
-          <span class="project-status completed">Completed</span>
-          <h3>AI Onboarding &amp; Training (HexaBoard)</h3>
-          <p>
-            An AI-powered onboarding and training platform developed using ReactJS, Firebase, Node.js, and Google Gemini. Streamlines fresher training with real-time dashboards, automated feedback, and scalability.
-          </p>
-          <div class="project-tags">
-            <span class="pill">ReactJS</span>
-            <span class="pill">Firebase</span>
-            <span class="pill">Gemini AI</span>
-            <span class="pill">Node.js</span>
-          </div>
-        </div>
-
-        <!-- Project 3 -->
-        <div class="project-card" data-id="project_vehicle_repairs">
-          <span class="project-status completed">Completed</span>
-          <h3>On-the-Go Vehicle Repairs Mobile App</h3>
-          <p>
-            A mobile application connecting vehicle owners with nearby service mechanics in real-time, built using React Native, Node.js, JWT authentication, and MongoDB storage.
-          </p>
-          <div class="project-tags">
-            <span class="pill">React Native</span>
-            <span class="pill">Node.js</span>
-            <span class="pill">MongoDB</span>
-            <span class="pill">JWT</span>
-          </div>
-        </div>
-
-        <!-- Project 4 -->
-        <div class="project-card" data-id="project_sync_service">
-          <span class="project-status completed">Completed</span>
-          <h3>ClickHouse &rarr; PostgreSQL Sync Service</h3>
-          <p>
-            An incremental data synchronization daemon built in Rust to periodically migrate analytical aggregates into transactional PostgreSQL database layers. Handles watermark boundaries securely.
-          </p>
-          <div class="project-tags">
-            <span class="pill">Rust</span>
-            <span class="pill">ClickHouse</span>
-            <span class="pill">PostgreSQL</span>
-            <span class="pill">Docker</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 5: EXPERIENCE -->
-    <section id="experience" data-section="experience">
-      <div class="section-header">
-        <span class="section-tag">Career</span>
-        <h2>Work Experience</h2>
-        <p class="tagline">My professional industry experience and internships</p>
-      </div>
-
-      <div class="timeline-container" style="max-width: 800px; margin: 0 auto;">
-        <div class="timeline-item active">
-          <div class="timeline-meta">
-            <span class="timeline-date">May 2025 - Jun 2025</span>
-            <span class="pill">Internship</span>
-          </div>
-          <h4>Web Development Intern</h4>
-          <p class="timeline-org">InternPe • Chennai, India</p>
-          <ul>
-            <li>Acquired hands-on experience in HTML, CSS, JavaScript, and UI/UX practices.</li>
-            <li>Contributed to real-time projects with a frontend development focus.</li>
-          </ul>
-        </div>
-
-        <div class="timeline-item">
-          <div class="timeline-meta">
-            <span class="timeline-date">May 2025 - Jun 2025</span>
-            <span class="pill">Internship</span>
-          </div>
-          <h4>Web Based Application Intern</h4>
-          <p class="timeline-org">TCS iON • Chennai, India</p>
-          <ul>
-            <li>Built a secure CAPTCHA Service protecting web application access.</li>
-            <li>Applied HTML, CSS, and JavaScript in practical web app implementations.</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 6: EDUCATION -->
-    <section id="education" data-section="education">
-      <div class="section-header">
-        <span class="section-tag">Academics</span>
-        <h2>Education</h2>
-        <p class="tagline">My academic path and educational background</p>
-      </div>
-
-      <div class="timeline-container" style="max-width: 800px; margin: 0 auto;">
-        <div class="timeline-item active">
-          <div class="timeline-meta">
-            <span class="timeline-date">Oct 2022 - May 2026 (Expected)</span>
-            <span class="pill">B.Tech</span>
-          </div>
-          <h4>B.Tech in Computer Science and Business Systems</h4>
-          <p class="timeline-org">Anna University (Panimalar Engineering College) • Chennai, India</p>
-          <ul>
-            <li>Current Cumulative GPA: <strong>7.9 / 10</strong>.</li>
-            <li>Studied specialized topics in database design, algorithms, computer networks, and business management.</li>
-          </ul>
-        </div>
-
-        <div class="timeline-item">
-          <div class="timeline-meta">
-            <span class="timeline-date">2008 - 2022</span>
-            <span class="pill">High School</span>
-          </div>
-          <h4>Higher Secondary Education (HSE)</h4>
-          <p class="timeline-org">The TVS School • Madurai, India</p>
-          <ul>
-            <li>Graduated with a final score of <strong>71%</strong>.</li>
-            <li>Strong foundation in Mathematics, Physics, and Chemistry.</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 7: CERTIFICATIONS -->
-    <section id="certifications" data-section="certifications">
-      <div class="section-header">
-        <span class="section-tag">Verification</span>
-        <h2>Certifications</h2>
-        <p class="tagline">Professional certifications and verified courses</p>
-      </div>
-
-      <div class="certs-achieve-grid" style="max-width: 800px; margin: 0 auto; display: grid; gap: 20px;">
-        <div class="cert-card" data-id="cert_oracle" style="display: flex; justify-content: space-between; align-items: center; padding: 20px; border-radius: var(--border-radius); background: var(--panel); border: 1px solid var(--panel-border);">
-          <div class="cert-info">
-            <h4 style="color: #fff; margin-bottom: 5px;">ORACLE JAVA SE 11 Certified Professional</h4>
-            <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;">Issued by Oracle</p>
-          </div>
-          <span class="cert-date" style="font-family: 'IBM Plex Mono', monospace; color: var(--primary); font-weight: 600;">Apr 2025</span>
-        </div>
-
-        <div class="cert-card" data-id="cert_nptel" style="display: flex; justify-content: space-between; align-items: center; padding: 20px; border-radius: var(--border-radius); background: var(--panel); border: 1px solid var(--panel-border);">
-          <div class="cert-info">
-            <h4 style="color: #fff; margin-bottom: 5px;">Programming in Java</h4>
-            <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;">National Programme on Technology Enhanced Learning (NPTEL)</p>
-          </div>
-          <span class="cert-date" style="font-family: 'IBM Plex Mono', monospace; color: var(--primary); font-weight: 600;">Jan 2024</span>
-        </div>
-
-        <div class="cert-card" data-id="cert_coursera" style="display: flex; justify-content: space-between; align-items: center; padding: 20px; border-radius: var(--border-radius); background: var(--panel); border: 1px solid var(--panel-border);">
-          <div class="cert-info">
-            <h4 style="color: #fff; margin-bottom: 5px;">Introduction to Front-End Development</h4>
-            <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;">Coursera • Meta</p>
-          </div>
-          <span class="cert-date" style="font-family: 'IBM Plex Mono', monospace; color: var(--primary); font-weight: 600;">Jun 2024</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 8: BLOG -->
-    <section id="blog" data-section="blog">
-      <div class="section-header">
-        <span class="section-tag">Insights</span>
-        <h2>Tech Blog</h2>
-        <p class="tagline">Articles on database engineering, analytics, and high-performance backend development</p>
-      </div>
-
-      <div class="project-grid">
-        <!-- Blog 1 -->
-        <article class="project-card" data-id="blog_ingestion" style="cursor: pointer;">
-          <span class="project-status completed">Systems &amp; Rust</span>
-          <h3 style="margin-top: 10px; margin-bottom: 10px;">Ingesting 100k Events/sec with Axum</h3>
-          <p>
-            An in-depth look at building a highly concurrent telemetry ingestion endpoint in Rust, featuring custom memory buffering and batch insertion techniques for ClickHouse databases.
-          </p>
-          <div class="project-tags" style="margin-top: 15px;">
-            <span class="pill">Systems</span>
-            <span class="pill">Rust</span>
-            <span class="pill">ClickHouse</span>
-          </div>
-        </article>
-
-        <!-- Blog 2 -->
-        <article class="project-card" data-id="blog_columnar" style="cursor: pointer;">
-          <span class="project-status completed">Databases</span>
-          <h3 style="margin-top: 10px; margin-bottom: 10px;">Why Columnar Storage is King</h3>
-          <p>
-            Comparing row-oriented storage vs. columnar architectures for analytics. Detailed benchmarks of aggregate query runtimes in ClickHouse compared to transactional PostgreSQL.
-          </p>
-          <div class="project-tags" style="margin-top: 15px;">
-            <span class="pill">Analytics</span>
-            <span class="pill">ClickHouse</span>
-            <span class="pill">SQL</span>
-          </div>
-        </article>
-
-        <!-- Blog 3 -->
-        <article class="project-card" data-id="blog_heatmap" style="cursor: pointer;">
-          <span class="project-status in-progress">Telemetry</span>
-          <h3 style="margin-top: 10px; margin-bottom: 10px;">How Heatmaps Work in Real-time</h3>
-          <p>
-            Resolving dynamic window resizes, absolute page scrolls, and screen DPI to compute accurate coordinate percentages for client-side pointer tracking in custom JavaScript analytics libraries.
-          </p>
-          <div class="project-tags" style="margin-top: 15px;">
-            <span class="pill">Frontend</span>
-            <span class="pill">JavaScript</span>
-            <span class="pill">Math</span>
-          </div>
-        </article>
-      </div>
-    </section>
-
-    <!-- SECTION 9: TESTIMONIALS -->
-    <section id="testimonials" data-section="testimonials">
-      <div class="section-header">
-        <span class="section-tag">Endorsements</span>
-        <h2>Testimonials</h2>
-        <p class="tagline">What colleagues, mentors, and project leads say about my work</p>
-      </div>
-
-      <div class="about-grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
-        <!-- Testimonial 1 -->
-        <div class="glass-panel" data-id="testimonial_eki" style="padding: 30px;">
-          <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 20px;">
-            <div class="comment-avatar" style="width: 50px; height: 50px; border-radius: 50%; background: var(--primary-glow); display: flex; align-items: center; justify-content: center; border: 1px solid var(--primary);">
-              <span style="font-weight: 700; color: #fff;">EZ</span>
-            </div>
-            <div>
-              <h4 style="margin: 0; color: #fff;">Eki Zulfar Rachman</h4>
-              <p style="margin: 0; font-size: 0.85rem; color: var(--text-muted);">Lead Developer</p>
-            </div>
-          </div>
-          <p style="font-style: italic; color: var(--text-muted); line-height: 1.6; margin: 0;">
-            "Hari's work on the ClickHouse and PostgreSQL synchronization service was outstanding. He demonstrated a solid understanding of system architectures, transactional watermarking, and low-latency database queries."
-          </p>
-        </div>
-
-        <!-- Testimonial 2 -->
-        <div class="glass-panel" data-id="testimonial_priyanka" style="padding: 30px;">
-          <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 20px;">
-            <div class="comment-avatar" style="width: 50px; height: 50px; border-radius: 50%; background: var(--accent-glow); display: flex; align-items: center; justify-content: center; border: 1px solid var(--accent);">
-              <span style="font-weight: 700; color: #fff;">PS</span>
-            </div>
-            <div>
-              <h4 style="margin: 0; color: #fff;">Priyanka Sen</h4>
-              <p style="margin: 0; font-size: 0.85rem; color: var(--text-muted);">Project Lead</p>
-            </div>
-          </div>
-          <p style="font-style: italic; color: var(--text-muted); line-height: 1.6; margin: 0;">
-            "Hari has a strong talent for security engineering. His CAPTCHA service was clean, robust, and easily integrated. He brings valuable problem-solving skills to every application he works on."
-          </p>
-        </div>
-
-        <!-- Testimonial 3 -->
-        <div class="glass-panel" data-id="testimonial_hackathon" style="padding: 30px;">
-          <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 20px;">
-            <div class="comment-avatar" style="width: 50px; height: 50px; border-radius: 50%; background: var(--secondary-glow); display: flex; align-items: center; justify-content: center; border: 1px solid var(--secondary);">
-              <span style="font-weight: 700; color: #fff;">HM</span>
-            </div>
-            <div>
-              <h4 style="margin: 0; color: #fff;">Hackathon Mentor</h4>
-              <p style="margin: 0; font-size: 0.85rem; color: var(--text-muted);">Hexaware Hackathon 2025</p>
-            </div>
-          </div>
-          <p style="font-style: italic; color: var(--text-muted); line-height: 1.6; margin: 0;">
-            "The HexaBoard platform stood out for its innovative integration of AI feedback. Hari's backend routing and training dashboard structure was highly scalable and impressed the entire judging panel."
-          </p>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 10: CONTACT -->
+    <!-- SECTION 5: CONTACT -->
     <section id="contact" data-section="contact">
       <div class="section-header">
         <span class="section-tag">Connect</span>
@@ -578,6 +494,7 @@
       </div>
 
       <div class="contact-container">
+        
         <!-- Message form -->
         <div class="glass-panel" data-id="contact_form_panel" style="max-width: 600px; margin: 0 auto;">
           <h3 class="form-title">✉️ Send a Message</h3>
@@ -598,7 +515,7 @@
               <textarea id="contact-message" class="form-control" placeholder="Write your message..." required data-id="direct_message_input"></textarea>
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;" data-id="direct_submit_btn">
+            <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;" id="direct-submit-btn" data-id="direct_submit_btn">
               Send Message
             </button>
 
@@ -607,13 +524,14 @@
 
         <!-- Contact Information (LinkedIn & Email) -->
         <div style="text-align: center; margin-top: 30px; display: flex; justify-content: center; gap: 20px; flex-wrap: wrap;">
-          <a href="mailto:harihnk033@gmail.com" class="btn btn-secondary" data-id="contact_email_link">
+          <a href="mailto:harihnk033@gmail.com" class="btn btn-secondary" id="contact-email-link" data-id="contact_email_link">
             ✉ harihnk033@gmail.com
           </a>
-          <a href="https://www.linkedin.com/in/hari-nandha-kumar-c/" target="_blank" class="btn btn-secondary" data-id="contact_linkedin_link">
+          <a href="https://www.linkedin.com/in/hari-nandha-kumar-c/" target="_blank" class="btn btn-secondary" id="contact-linkedin-link" data-id="contact_linkedin_link">
             🔗 LinkedIn Profile
           </a>
         </div>
+
       </div>
     </section>
 
@@ -636,9 +554,16 @@
 
   <script>
     window.TRACKER_CONFIG = {
+<<<<<<< HEAD
       apiUrl: "http://localhost:/events",
       flushInterval: 5000,
       batchSize: 20
+=======
+      API_ENDPOINT: "http://localhost:3003/events",
+      FLUSH_INTERVAL: 5000,
+      BATCH_SIZE: 20,
+      DEBUG: true
+>>>>>>> 14a81d4a43cf41a86bc6bbaf4121cebf72894acb
     };
   </script>
   <script src="[https://tracker.insightraw.com/tracker.js](https://tracker.insightraw.com/tracker.js)" data-site-id="harinandhakumar.netlify.app"></script>
