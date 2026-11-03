@@ -1,479 +1,522 @@
-(function () {
-  const CONFIG = window.TRACKER_CONFIG || {};
+(function (window, document) {
+  "use strict";
 
-  const ENABLED = CONFIG.enabled !== false;
-  const API_URL = CONFIG.apiUrl || "http://localhost:3003/events";
-  const FLUSH_INTERVAL_MS = CONFIG.flushInterval || 5000;
-  const BATCH_SIZE = CONFIG.batchSize || 10;
+  /* ================= CONFIG ================= */
+  var ENDPOINT = window.MY_ANALYTICS_URL || "https://insightraw.com/api/track/batch";
+  var SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 
-  if (!ENABLED) {
-    return;
+  /* ================= BATCHING CONFIG ================= */
+  var BATCH_INTERVAL_MS = 2000;  // Flush every 2 seconds
+  var MAX_BATCH_SIZE = 20;       // Or when queue reaches 20 events
+
+  /* ================= UTILS ================= */
+  function now() { return Date.now(); }
+
+  function uuid() {
+    if (crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0;
+      return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+    });
   }
 
-  // =====================================
-  // USER IDENTIFIERS
-  // =====================================
-  function getUserId() {
-    let uid = localStorage.getItem("tracker_user_id");
-    if (!uid) {
-      uid = "u_" + crypto.randomUUID();
-      localStorage.setItem("tracker_user_id", uid);
-    }
-    return uid;
+  function safeGet(k) {
+    try { return localStorage.getItem(k); } catch (_) {}
+    return null;
   }
 
-  function getSessionId() {
-    let sid = sessionStorage.getItem("tracker_session_id");
-    if (!sid) {
-      sid = "s_" + Date.now() + "_" + Math.random().toString(36).slice(2, 10);
-      sessionStorage.setItem("tracker_session_id", sid);
-    }
-    return sid;
+  function safeSet(k, v) {
+    try { localStorage.setItem(k, v); } catch (_) {}
   }
 
-  const userId = getUserId();
-  const sessionId = getSessionId();
-  let queue = [];
-
-  // =====================================
-  // DEVICE & BROWSER DETECTION
-  // =====================================
-  function getDeviceDetails() {
-    const ua = navigator.userAgent;
-    let browser = "Unknown";
-    let os = "Unknown";
-    let device = "Desktop";
-
-    // Browser detection
-    if (/chrome|crios/i.test(ua) && !/edge|edg/i.test(ua) && !/opr/i.test(ua)) {
-      browser = "Chrome";
-    } else if (/firefox|fxios/i.test(ua)) {
-      browser = "Firefox";
-    } else if (/safari/i.test(ua) && !/chrome|crios/i.test(ua) && !/edge|edg/i.test(ua)) {
-      browser = "Safari";
-    } else if (/edge|edg/i.test(ua)) {
-      browser = "Edge";
-    } else if (/opr/i.test(ua)) {
-      browser = "Opera";
+  function pageKey() {
+    // Hash SPAs (portfolio /#home) → store as /home so Top Pages + User Flow work
+    var hash = (location.hash || "").replace(/^#\/?/, "");
+    if (hash) {
+      var h = hash.split("?")[0];
+      return h ? "/" + h : "/";
     }
-
-    // OS detection
-    if (/windows/i.test(ua)) {
-      os = "Windows";
-    } else if (/macintosh|mac os x/i.test(ua) && !/like mac/i.test(ua)) {
-      os = "macOS";
-    } else if (/linux/i.test(ua) && !/android/i.test(ua)) {
-      os = "Linux";
-    } else if (/android/i.test(ua)) {
-      os = "Android";
-      device = "Mobile";
-    } else if (/iphone|ipad|ipod/i.test(ua)) {
-      os = "iOS";
-      device = /ipad/i.test(ua) ? "Tablet" : "Mobile";
-    }
-
-    // Secondary mobile check (touchscreen bypass)
-    if (device === "Desktop" && /mobile/i.test(ua)) {
-      device = "Mobile";
-    }
-
-    return { browser, os, device };
+    return (location.pathname + location.search) || "/";
   }
 
-  const deviceDetails = getDeviceDetails();
-
-  // =====================================
-  // IP & GEOLOCATION (HTML5 + NOMINATIM REVERSE GEO & IP FALLBACK)
-  // =====================================
-  let geoData = {
-    ip: "unknown",
-    country: "unknown",
-    region: "unknown",
-    city: "unknown"
-  };
-
-  function fetchGeoData() {
-    const cachedGeo = sessionStorage.getItem("tracker_geo_data");
-    if (cachedGeo) {
-      try {
-        const parsed = JSON.parse(cachedGeo);
-        if (parsed && parsed.country !== "unknown" && parsed.city !== "unknown") {
-          geoData = parsed;
-          return;
-        }
-      } catch (e) {}
-    }
-
-    // Try HTML5 Geolocation for exact location
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const lat = position.coords.latitude;
-          const lon = position.coords.longitude;
-          
-          fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=10`, {
-            headers: {
-              "Accept-Language": "en"
-            }
-          })
-            .then(res => res.json())
-            .then(data => {
-              const addr = data.address || {};
-              geoData = {
-                ip: "unknown",
-                country: addr.country || "unknown",
-                region: addr.state || addr.state_district || "unknown",
-                city: addr.city || addr.town || addr.village || addr.suburb || "unknown"
-              };
-              sessionStorage.setItem("tracker_geo_data", JSON.stringify(geoData));
-            })
-            .catch(() => {
-              fetchIPGeoData();
-            });
-        },
-        () => {
-          fetchIPGeoData();
-        },
-        { timeout: 8000 }
-      );
-    } else {
-      fetchIPGeoData();
-    }
+  function pageUrl() {
+    return pageKey() || "/";
   }
 
-  function fetchIPGeoData() {
-    return fetch("https://ipapi.co/json/")
-      .then(res => res.json())
-      .then(data => {
-        geoData = {
-          ip: data.ip || "unknown",
-          country: data.country_name || "unknown",
-          region: data.region || "unknown",
-          city: data.city || "unknown"
-        };
-        sessionStorage.setItem("tracker_geo_data", JSON.stringify(geoData));
-        return geoData;
-      })
-      .catch(() => {
-        return fetch("https://ipinfo.io/json")
-          .then(res => res.json())
-          .then(data => {
-            geoData = {
-              ip: data.ip || "unknown",
-              country: data.country || "unknown",
-              region: data.region || "unknown",
-              city: data.city || "unknown"
-            };
-            sessionStorage.setItem("tracker_geo_data", JSON.stringify(geoData));
-            return geoData;
-          })
-          .catch(() => {
-            return geoData;
-          });
-      });
+  function getUtmParams() {
+    var params = new URLSearchParams(location.search);
+    var utm = {};
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'].forEach(function (k) {
+      var v = params.get(k);
+      if (v) utm[k] = v;
+    });
+    return Object.keys(utm).length > 0 ? utm : null;
   }
 
-  // Pre-fetch geolocation details
-  fetchGeoData();
+  function selector(el) {
+    if (!el || el === document.body) return null;
+    if (el.id) return el.tagName.toLowerCase() + "#" + el.id;
+    return el.tagName.toLowerCase();
+  }
 
-  // =====================================
-  // NAVIGATION VARIABLES
-  // =====================================
-  const previousPage = sessionStorage.getItem("last_page") || "";
-  const externalReferrer = document.referrer || "";
-  sessionStorage.setItem("last_page", window.location.pathname + window.location.hash);
-
-  // =====================================
-  // BASE EVENT BUILDER (FLUSH-TIME EVALUATION)
-  // =====================================
-  function baseFields() {
+  /* ================= DEVICE CONTEXT ================= */
+  function deviceContext() {
     return {
-      user_id: userId,
-      session_id: sessionId,
-      browser: deviceDetails.browser,
-      os: deviceDetails.os,
-      device_type: deviceDetails.device,
-      viewport_width: window.innerWidth || document.documentElement.clientWidth || 0,
-      viewport_height: window.innerHeight || document.documentElement.clientHeight || 0,
-      ip: geoData.ip,
-      country: geoData.country,
-      region: geoData.region,
-      city: geoData.city,
-      external_referrer: externalReferrer
+      screen: {
+        width: screen.width,
+        height: screen.height,
+        pixelRatio: window.devicePixelRatio || 1
+      },
+      viewport: {
+        width: window.innerWidth,
+        height: window.innerHeight
+      },
+      device: {
+        platform: navigator.platform,
+        vendor: navigator.vendor,
+        maxTouchPoints: navigator.maxTouchPoints || 0
+      },
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
     };
   }
 
-  // =====================================
-  // QUEUEING ENGINE
-  // =====================================
-  function pushEvent(event) {
-    console.log("TRACK EVENT:", event);
-    
-    // Capture push-time specific values
-    const now = new Date();
-    const tzOffset = now.getTimezoneOffset() * 60000;
-    const localTime = new Date(now.getTime() - tzOffset);
+  /* ================= SCRIPT CONTEXT ================= */
+  var script = document.currentScript;
+  if (!script) return;
 
-    queue.push({
-      timestamp: localTime.toISOString(),
-      page_url: window.location.pathname + window.location.hash,
-      current_page: window.location.pathname + window.location.hash,
-      previous_page: previousPage,
-      hash: window.location.hash || "",
-      ...event
-    });
+  var SITE_ID =
+    script.getAttribute("data-site-id") ||
+    window.MY_ANALYTICS_SITE_ID;
 
-    if (queue.length >= BATCH_SIZE) {
-      flush(false);
-    }
+  if (!SITE_ID) return;
+
+  /* ================= IDENTITY ================= */
+  var user_id = safeGet("ma_uid") || uuid();
+  safeSet("ma_uid", user_id);
+
+  var session_id = safeGet("ma_sid");
+  var lastSeen = Number(safeGet("ma_last")) || 0;
+
+  if (!session_id || now() - lastSeen > SESSION_TIMEOUT_MS) {
+    session_id = uuid();
+    safeSet("ma_sid", session_id);
   }
 
-  // =====================================
-  // TRANSMISSION MODULE (BEACON + FETCH)
-  // =====================================
-  function flush(useBeacon = false) {
-    if (queue.length === 0) {
-      return;
-    }
+  safeSet("ma_last", now());
 
-    // Merge latest base fields (including newly loaded geolocation data)
-    const base = baseFields();
-    const events = queue.map(evt => ({
-      ...base,
-      ...evt
-    }));
-    queue = [];
+  /* ================= CLIENT GEO (country / city / region) ================= */
+  // Frontend calls a public HTTPS geo API once; backend stores these fields.
+  var geoInfo = null; // { country, city, region, latitude, longitude }
 
-    const body = JSON.stringify({ events });
-
-    if (useBeacon && navigator.sendBeacon) {
-      const blob = new Blob([body], { type: "text/plain" });
-      navigator.sendBeacon(API_URL, blob);
-      return;
-    }
-
-    fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body,
-      keepalive: true
-    }).catch(() => {});
+  function loadCachedGeo() {
+    try {
+      var raw = sessionStorage.getItem("ma_geo");
+      if (!raw) return null;
+      var g = JSON.parse(raw);
+      if (g && g.country) return g;
+    } catch (_) {}
+    return null;
   }
 
-  // =====================================
-  // CONVERSION FUNNEL ENGINE
-  // =====================================
-  const completedFunnelSteps = new Set(
-    JSON.parse(sessionStorage.getItem("tracker_completed_funnel") || "[]")
-  );
+  function fetchClientGeo() {
+    geoInfo = loadCachedGeo();
+    if (geoInfo) return;
 
-  function triggerFunnelStep(stepName, stepNumber, description) {
-    if (completedFunnelSteps.has(stepName)) return;
-
-    completedFunnelSteps.add(stepName);
-    sessionStorage.setItem("tracker_completed_funnel", JSON.stringify([...completedFunnelSteps]));
-
-    pushEvent({
-      event_type: "funnel",
-      funnel_step_name: stepName,
-      funnel_step_number: stepNumber,
-      funnel_description: description
-    });
+    // HTTPS-friendly free endpoint (same role as Testing Code ip-api / BigDataCloud)
+    fetch("https://api.ip.sb/geoip")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d || !d.country) return;
+        geoInfo = {
+          country: d.country || "",
+          city: d.city || "",
+          region: d.region_code || "",
+          latitude: d.latitude ? parseFloat(d.latitude) : 0,
+          longitude: d.longitude ? parseFloat(d.longitude) : 0
+        };
+        try { sessionStorage.setItem("ma_geo", JSON.stringify(geoInfo)); } catch (_) {}
+      })
+      .catch(function () {});
   }
 
-  function checkFunnelSection(sectionId) {
-    if (sectionId === "home") {
-      triggerFunnelStep("funnel_step_1_land", 1, "User landed on the home page");
-    } else if (sectionId === "projects") {
-      triggerFunnelStep("funnel_step_2_scroll_projects", 2, "User explored the projects grid");
-    } else if (sectionId === "contact") {
-      triggerFunnelStep("funnel_step_3_scroll_contact", 3, "User reached the contact form area");
-    }
-  }
+  fetchClientGeo();
 
-  document.addEventListener("submit", (e) => {
-    if (e.target && e.target.id === "direct-message-form") {
-      triggerFunnelStep("funnel_step_4_submit_message", 4, "User submitted a contact message");
-      flush(false);
-    }
-  });
+  /* ================= EVENT QUEUE & BATCHING ================= */
+  var eventQueue = [];
+  var flushTimer = null;
+  var baseContext = deviceContext();
+  var actionIndex = 0;
 
-  // =====================================
-  // NAVIGATION & SECTION VIEW TRACKER
-  // =====================================
-  let currentActiveSection = "";
-  let sectionEnterTime = Date.now();
-
-  function trackSectionView(sectionId) {
-    if (currentActiveSection === sectionId) return;
-
-    if (currentActiveSection) {
-      const timeSpent = Math.round((Date.now() - sectionEnterTime) / 1000);
-      pushEvent({
-        event_type: "section_duration",
-        section: currentActiveSection,
-        duration_seconds: timeSpent
-      });
+  function flushQueue() {
+    if (flushTimer) {
+      clearTimeout(flushTimer);
+      flushTimer = null;
     }
 
-    currentActiveSection = sectionId;
-    sectionEnterTime = Date.now();
+    if (eventQueue.length === 0) return;
 
-    pushEvent({
-      event_type: "section_view",
-      section: sectionId
-    });
+    var batch = eventQueue.slice();
+    eventQueue = [];
 
-    checkFunnelSection(sectionId);
+    sendBatch(batch);
   }
 
-  function setupSectionObserver() {
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        if (entry.isIntersecting) {
-          trackSectionView(entry.target.id);
-        }
-      });
-    }, { threshold: 0.3 });
+  function sendBatch(events) {
+    safeSet("ma_last", now());
 
-    document.querySelectorAll("section[id]").forEach(sec => {
-      observer.observe(sec);
-    });
-  }
+    var payload = {
+      site_id: SITE_ID,
+      user_id: user_id,
+      session_id: session_id,
+      user_agent: navigator.userAgent,
+      referrer: document.referrer || null,
+      context: baseContext,
+      events: events
+    };
 
-  // =====================================
-  // PAGE INITIALIZATION VIEW
-  // =====================================
-  pushEvent({
-    event_type: "pageview",
-    previous_page: previousPage,
-    current_page: window.location.pathname + window.location.hash
-  });
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      setupSectionObserver();
-    });
-  } else {
-    setupSectionObserver();
-  }
-
-  window.addEventListener("hashchange", () => {
-    pushEvent({
-      event_type: "hashchange",
-      hash: window.location.hash
-    });
-  });
-
-  // =====================================
-  // CLICK LOGS + HEATMAP ENGINE
-  // =====================================
-  document.addEventListener("click", function (e) {
-    const target = e.target.closest("button, a, input, select, textarea, [data-id]");
-    if (!target) return;
-
-    const pageWidth = document.documentElement.scrollWidth;
-    const pageHeight = document.documentElement.scrollHeight;
-
-    const anchor = target.closest("a");
-    if (anchor && anchor.href) {
-      const url = anchor.href;
-      try {
-        const targetUrl = new URL(url, window.location.href);
-        if (targetUrl.host !== window.location.host && url.startsWith("http")) {
-          return;
-        }
-      } catch (err) {}
+    // Attach client geo so backend can persist country/city/region for dashboard /stats/geo
+    if (geoInfo && geoInfo.country) {
+      payload.country = geoInfo.country;
+      payload.city = geoInfo.city || "";
+      payload.region = geoInfo.region || "";
+      payload.latitude = geoInfo.latitude || 0;
+      payload.longitude = geoInfo.longitude || 0;
     }
 
-    pushEvent({
-      event_type: "click",
-      element_tag: target.tagName.toLowerCase(),
-      element_id: target.getAttribute("data-id") || target.id || "",
-      element_text: (target.innerText || target.value || "").trim().slice(0, 80),
-      x_pos: e.pageX,
-      y_pos: e.pageY,
-      x_percent: pageWidth ? Number(((e.pageX / pageWidth) * 100).toFixed(2)) : 0,
-      y_percent: pageHeight ? Number(((e.pageY / pageHeight) * 100).toFixed(2)) : 0
-    });
+    var body = JSON.stringify(payload);
 
-    flush(false);
-  });
-
-  // =====================================
-  // SCROLL DEPTH ENGINE
-  // =====================================
-  const trackedDepths = new Set();
-  window.addEventListener("scroll", () => {
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    if (docHeight <= 0) return;
-
-    const scrollPercent = Math.round((window.scrollY / docHeight) * 100);
-
-    [25, 50, 75, 90].forEach(level => {
-      if (scrollPercent >= level && !trackedDepths.has(level)) {
-        trackedDepths.add(level);
-        pushEvent({
-          event_type: "scroll_depth",
-          scroll_depth: level
+    try {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(ENDPOINT, body);
+      } else {
+        fetch(ENDPOINT, {
+          method: "POST",
+          body: body,
+          headers: { "Content-Type": "application/json" },
+          keepalive: true
         });
       }
+    } catch (_) {}
+  }
+
+  function queueEvent(event, props) {
+    eventQueue.push({
+      event: event,
+      url: pageUrl(),
+      ts: new Date().toISOString(),
+      props: props || {}
     });
-  }, { passive: true });
 
-  // =====================================
-  // EXIT WAY TRACKING
-  // =====================================
-  let isExiting = false;
-
-  function trackExitEvent(exitType, targetUrl = "") {
-    if (isExiting) return;
-    isExiting = true;
-    
-    if (currentActiveSection) {
-      const timeSpent = Math.round((Date.now() - sectionEnterTime) / 1000);
-      pushEvent({
-        event_type: "section_duration",
-        section: currentActiveSection,
-        duration_seconds: timeSpent
-      });
+    // Immediate flush if queue is full
+    if (eventQueue.length >= MAX_BATCH_SIZE) {
+      flushQueue();
+    } else if (!flushTimer) {
+      // Schedule flush after interval
+      flushTimer = setTimeout(flushQueue, BATCH_INTERVAL_MS);
     }
+  }
 
-    pushEvent({
-      event_type: "exit",
-      element_id: exitType,
-      element_text: targetUrl || window.location.pathname + window.location.hash
+  /* ================= SESSION ACTION ================= */
+  function track(event, props) {
+    actionIndex++;
+    queueEvent(event, Object.assign({
+      action_index: actionIndex
+    }, props || {}));
+  }
+
+  /* ================= PAGE VIEW (STRICT) ================= */
+  var lastPageKey = null;
+  var scrollDepthsSeen = {}; // reset per page for scroll map
+
+  function pageView() {
+    var key = pageKey();
+    if (key === lastPageKey) return; // HARD GUARANTEE
+    lastPageKey = key;
+    scrollDepthsSeen = {};
+
+    var props = { page_key: key, page_url: location.href };
+    var utms = getUtmParams();
+    if (utms) props.utm = utms;
+
+    track("page_view", props);
+    // Capture initial scroll position (often 0)
+    maybeTrackScrollDepth();
+  }
+
+  // Initial load → exactly once
+  pageView();
+
+  // SPA navigation
+  var _push = history.pushState;
+  history.pushState = function () {
+    _push.apply(history, arguments);
+    pageView();
+  };
+
+  var _replace = history.replaceState;
+  history.replaceState = function () {
+    _replace.apply(history, arguments);
+    pageView();
+  };
+
+  window.addEventListener("popstate", pageView);
+  // Hash-only navigations (portfolio SPA) that don't always go through pushState
+  window.addEventListener("hashchange", pageView);
+
+  /* ================= CLICK + SCROLL HEATMAPS ================= */
+
+  function clickPercent(e) {
+    var doc = document.documentElement;
+    var body = document.body;
+    var pageW = Math.max(doc.scrollWidth, body ? body.scrollWidth : 0, window.innerWidth || 0, 1);
+    var pageH = Math.max(doc.scrollHeight, body ? body.scrollHeight : 0, window.innerHeight || 0, 1);
+    var x = e.pageX != null ? e.pageX : (e.clientX + (window.scrollX || window.pageXOffset || 0));
+    var y = e.pageY != null ? e.pageY : (e.clientY + (window.scrollY || window.pageYOffset || 0));
+    var x_pct = Math.max(0, Math.min(100, Math.round((x / pageW) * 100)));
+    var y_pct = Math.max(0, Math.min(100, Math.round((y / pageH) * 100)));
+    return { x_pct: x_pct, y_pct: y_pct, x_per: x_pct, y_per: y_pct };
+  }
+
+  // Rage click: 3+ clicks near the same spot within 1s
+  var recentClicks = [];
+  function isRageClick(x_pct, y_pct) {
+    var t = now();
+    recentClicks = recentClicks.filter(function (c) { return t - c.t < 1000; });
+    recentClicks.push({ t: t, x: x_pct, y: y_pct });
+    var near = recentClicks.filter(function (c) {
+      return Math.abs(c.x - x_pct) <= 5 && Math.abs(c.y - y_pct) <= 5;
     });
-    flush(true);
+    return near.length >= 3;
   }
 
   document.addEventListener("click", function (e) {
-    const anchor = e.target.closest("a");
-    if (anchor && anchor.href) {
-      const url = anchor.href;
-      try {
-        const targetUrl = new URL(url, window.location.href);
-        if (targetUrl.host !== window.location.host && url.startsWith("http")) {
-          trackExitEvent("external_link", url);
-        }
-      } catch (err) {}
+    var el = e.target;
+    if (!el || el === document.documentElement || el === document.body) return;
+
+    var pct = clickPercent(e);
+    var tag = el.tagName || "";
+    var props = {
+      tag: tag,
+      selector: selector(el),
+      text: ((el.innerText || el.value || "") + "").slice(0, 80),
+      page_key: lastPageKey,
+      x_pct: pct.x_pct,
+      y_pct: pct.y_pct,
+      x_per: pct.x_per,
+      y_per: pct.y_per
+    };
+    if (isRageClick(pct.x_pct, pct.y_pct)) {
+      props.type = "rage";
+      props.click_type = "rage";
     }
-  });
+    track("ui.click", props);
+  }, true);
 
-  window.addEventListener("beforeunload", () => {
-    trackExitEvent("unload");
-  });
+  function maybeTrackScrollDepth() {
+    var doc = document.documentElement;
+    var scrollable = Math.max(doc.scrollHeight - window.innerHeight, 0);
+    var pct = scrollable <= 0 ? 100 : Math.round((window.scrollY / scrollable) * 100);
+    if (pct > 100) pct = 100;
+    var marks = [0, 10, 25, 50, 75, 90, 100];
+    for (var i = 0; i < marks.length; i++) {
+      var level = marks[i];
+      if (pct >= level && !scrollDepthsSeen[level]) {
+        scrollDepthsSeen[level] = true;
+        track("scroll_depth", {
+          depth_pct: level,
+          page_key: lastPageKey
+        });
+      }
+    }
+  }
 
-  document.addEventListener("visibilitychange", () => {
+  var scrollTimer = null;
+  window.addEventListener("scroll", function () {
+    if (scrollTimer) return;
+    scrollTimer = setTimeout(function () {
+      scrollTimer = null;
+      maybeTrackScrollDepth();
+    }, 200);
+  }, { passive: true });
+
+  document.addEventListener("submit", function (e) {
+    var f = e.target;
+    if (!f || f.tagName !== "FORM") return;
+
+    track("ui.form_submit", {
+      selector: selector(f),
+      action: f.action || null,
+      method: f.method || null,
+      page_key: lastPageKey
+    });
+  }, true);
+
+  document.addEventListener("visibilitychange", function () {
+    track("page_visibility", {
+      state: document.visibilityState
+    });
     if (document.visibilityState === "hidden") {
-      trackExitEvent("unload");
+      flushQueue();
     }
   });
 
-  // =====================================
-  // AUTO FLUSH TIMER
-  // =====================================
-  setInterval(() => flush(false), FLUSH_INTERVAL_MS);
+  window.addEventListener("beforeunload", function () {
+    track("session_end");
+    flushQueue();
+  });
 
-  window.trackerFlush = () => flush(false);
-})();
+  window.addEventListener("pagehide", function () {
+    flushQueue();
+  });
+
+  window.addEventListener("error", function (e) {
+    track("error_js", {
+      message: e.message,
+      file: e.filename,
+      line: e.lineno
+    });
+  });
+
+  window.addEventListener("unhandledrejection", function (e) {
+    track("error_promise", {
+      reason: e.reason ? e.reason.toString() : null
+    });
+  });
+
+  /* ================= WEB VITALS ================= */
+  var webVitals = {
+    lcp: null,
+    cls: 0,
+    fid: null
+  };
+  var webVitalsSent = false;
+
+  function sendWebVitals() {
+    if (webVitalsSent) return;
+    if (webVitals.lcp === null) return; // Wait for at least LCP
+
+    webVitalsSent = true;
+    track("web_vitals", {
+      lcp: webVitals.lcp,
+      cls: webVitals.cls,
+      fid: webVitals.fid || 0,
+      page_key: lastPageKey
+    });
+    // Flush immediately since web vitals are typically sent on page hide
+    flushQueue();
+  }
+
+  // Largest Contentful Paint
+  try {
+    var lcpObserver = new PerformanceObserver(function (list) {
+      var entries = list.getEntries();
+      if (entries.length > 0) {
+        var lastEntry = entries[entries.length - 1];
+        webVitals.lcp = lastEntry.startTime;
+      }
+    });
+    lcpObserver.observe({ type: "largest-contentful-paint", buffered: true });
+  } catch (_) {}
+
+  // Cumulative Layout Shift
+  try {
+    var clsObserver = new PerformanceObserver(function (list) {
+      var entries = list.getEntries();
+      for (var i = 0; i < entries.length; i++) {
+        if (!entries[i].hadRecentInput) {
+          webVitals.cls += entries[i].value;
+        }
+      }
+    });
+    clsObserver.observe({ type: "layout-shift", buffered: true });
+  } catch (_) {}
+
+  // First Input Delay
+  try {
+    var fidObserver = new PerformanceObserver(function (list) {
+      var entries = list.getEntries();
+      if (entries.length > 0) {
+        webVitals.fid = entries[0].processingStart - entries[0].startTime;
+        fidObserver.disconnect();
+      }
+    });
+    fidObserver.observe({ type: "first-input", buffered: true });
+  } catch (_) {}
+
+  // Send web vitals on page hide or after timeout
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") {
+      sendWebVitals();
+    }
+  });
+
+  window.addEventListener("pagehide", sendWebVitals);
+
+  // Fallback: send after 10 seconds if page stays visible
+  setTimeout(function () {
+    if (!webVitalsSent && webVitals.lcp !== null) {
+      sendWebVitals();
+    }
+  }, 10000);
+
+  /* ================= PUBLIC API ================= */
+  window.analytics = Object.freeze({
+    track: function (event, props) {
+      track(event, props);
+    },
+    page: pageView,
+    identify: function (id) {
+      if (!id) return;
+      user_id = id;
+      safeSet("ma_uid", id);
+      var api = window.INSIGHTRAW_API_URL || ENDPOINT.replace(/\/track.*/, "");
+      fetch(api + "/cro/identify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ site_id: SITE_ID, visitor_id: user_id, alias_id: id, alias_type: "client" })
+      }).catch(function () {});
+    },
+    flush: flushQueue
+  });
+
+  // Compatibility for portfolio site.js (junior TrackerEngine.logPageView("/about"))
+  window.TrackerEngine = {
+    logPageView: function (path) {
+      var key = path || pageKey();
+      if (!key) return;
+      if (key.charAt(0) !== "/") key = "/" + key;
+      if (key === lastPageKey) return;
+      lastPageKey = key;
+      track("page_view", { page_key: key, page_url: location.href });
+    },
+    flush: flushQueue
+  };
+
+  window.InsightRaw = window.InsightRaw || {};
+  window.InsightRaw.trackPurchase = function (payload) { track("purchase", payload || {}); };
+  window.InsightRaw.trackAddToCart = function (payload) { track("add_to_cart", payload || {}); };
+  window.InsightRaw.trackBeginCheckout = function (payload) { track("begin_checkout", payload || {}); };
+
+  (function loadCro() {
+    var api = window.INSIGHTRAW_API_URL || ENDPOINT.replace(/\/track.*/, "");
+    fetch(api + "/cro/config?site_id=" + encodeURIComponent(SITE_ID) + "&visitor_id=" + encodeURIComponent(user_id))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data && data.visitor_id) {
+          user_id = data.visitor_id;
+          safeSet("ma_uid", user_id);
+        }
+        if (data && data.cro_script_url) {
+          var s = document.createElement("script");
+          s.src = data.cro_script_url;
+          s.async = true;
+          s.setAttribute("data-site-id", SITE_ID);
+          document.head.appendChild(s);
+        }
+      })
+      .catch(function () {});
+  })();
+
+})(window, document);
+
+ 
