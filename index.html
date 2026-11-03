@@ -553,13 +553,10 @@
   </footer>
 
   <script>
-    window.TRACKER_CONFIG = {
-      apiUrl: "http://192.168.1.8:3003/events",
-      flushInterval: 5000,
-      batchSize: 20
-    };
-  </script>
-  <script src="tracker.js"></script>
-  <script src="site.js"></script>
+  window.MY_ANALYTICS_URL = "http://localhost:8080/track/batch";
+  window.MY_ANALYTICS_SITE_ID = "localhost";
+</script>
+<script src="tracker.js" data-site-id="localhost"></script>
+<script src="site.js"></script>
 </body>
 </html>
